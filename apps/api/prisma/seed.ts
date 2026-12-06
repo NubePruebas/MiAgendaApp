@@ -1,4 +1,305 @@
-// Los datos de ejemplo (negocio demo, servicios, staff y citas)
-// se agregan en la Fase 2 junto con el esquema.
+import { prisma } from "../src/db";
+import { hashPassword } from "../src/auth/password";
 
-console.log("Sin datos de ejemplo todavía.");
+const DEMO_SLUG = "estetica-mariana";
+const DEMO_PASSWORD = "demo1234";
+const SUPER_ADMIN_EMAIL = "admin@miagendaapp.local";
+const SUPER_ADMIN_PASSWORD = "admin1234";
+
+const MINUTE = 60 * 1000;
+
+/** Fecha UTC desplazada a partir de hoy. La demo usa horario de México (UTC-6). */
+function atUtc(daysFromToday: number, hourUtc: number, minute = 0): Date {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + daysFromToday);
+  date.setUTCHours(hourUtc, minute, 0, 0);
+  return date;
+}
+
+function addMinutes(date: Date, minutes: number): Date {
+  return new Date(date.getTime() + minutes * MINUTE);
+}
+
+type ServiceSeed = {
+  name: string;
+  durationMin: number;
+  bufferMin: number;
+  priceCents: number;
+  category: "Cabello" | "Uñas" | "Faciales";
+  description?: string;
+};
+
+const SERVICES: ServiceSeed[] = [
+  { name: "Corte y peinado", durationMin: 60, bufferMin: 10, priceCents: 35000, category: "Cabello" },
+  { name: "Corte dama", durationMin: 45, bufferMin: 5, priceCents: 25000, category: "Cabello" },
+  {
+    name: "Tinte completo",
+    durationMin: 120,
+    bufferMin: 15,
+    priceCents: 90000,
+    category: "Cabello",
+    description: "Incluye diagnóstico y tratamiento de color.",
+  },
+  { name: "Corte de barbería", durationMin: 40, bufferMin: 5, priceCents: 20000, category: "Cabello" },
+  { name: "Arreglo de barba", durationMin: 30, bufferMin: 5, priceCents: 15000, category: "Cabello" },
+  { name: "Manicure clásico", durationMin: 45, bufferMin: 5, priceCents: 20000, category: "Uñas" },
+  { name: "Uñas de gel", durationMin: 75, bufferMin: 10, priceCents: 35000, category: "Uñas" },
+  { name: "Limpieza facial", durationMin: 60, bufferMin: 10, priceCents: 45000, category: "Faciales" },
+];
+
+async function seedSuperAdmin(): Promise<void> {
+  const passwordHash = await hashPassword(SUPER_ADMIN_PASSWORD);
+  await prisma.user.upsert({
+    where: { email: SUPER_ADMIN_EMAIL },
+    update: { name: "Administrador de la plataforma", passwordHash, role: "SUPER_ADMIN" },
+    create: {
+      email: SUPER_ADMIN_EMAIL,
+      name: "Administrador de la plataforma",
+      passwordHash,
+      role: "SUPER_ADMIN",
+    },
+  });
+}
+
+async function main(): Promise<void> {
+  await prisma.business.deleteMany({ where: { slug: DEMO_SLUG } });
+  await seedSuperAdmin();
+
+  const ownerHash = await hashPassword(DEMO_PASSWORD);
+  const receptionHash = await hashPassword(DEMO_PASSWORD);
+
+  const business = await prisma.business.create({
+    data: {
+      name: "Estética Mariana",
+      slug: DEMO_SLUG,
+      description: "Cortes, color, uñas y cuidado facial en el corazón de la ciudad.",
+      address: "Av. Reforma 123, Col. Centro, CDMX",
+      phone: "+52 55 1234 5678",
+      email: "hola@esteticamariana.mx",
+      instagram: "@esteticamariana",
+      timezone: "America/Mexico_City",
+      currency: "MXN",
+      accentColor: "#a21caf",
+    },
+  });
+
+  await prisma.user.createMany({
+    data: [
+      {
+        businessId: business.id,
+        name: "Mariana Torres",
+        email: "mariana@miagendaapp.local",
+        passwordHash: ownerHash,
+        role: "OWNER",
+      },
+      {
+        businessId: business.id,
+        name: "Recepción",
+        email: "recepcion@miagendaapp.local",
+        passwordHash: receptionHash,
+        role: "RECEPTION",
+      },
+    ],
+  });
+
+  const categories = await Promise.all(
+    (["Cabello", "Uñas", "Faciales"] as const).map((name, index) =>
+      prisma.serviceCategory.create({
+        data: { businessId: business.id, name, sortOrder: index },
+      }),
+    ),
+  );
+  const categoryId = new Map(categories.map((category) => [category.name, category.id]));
+
+  const services = new Map<string, { id: string; durationMin: number; bufferMin: number; priceCents: number }>();
+  for (const [index, service] of SERVICES.entries()) {
+    const created = await prisma.service.create({
+      data: {
+        businessId: business.id,
+        categoryId: categoryId.get(service.category),
+        name: service.name,
+        description: service.description,
+        durationMin: service.durationMin,
+        bufferMin: service.bufferMin,
+        priceCents: service.priceCents,
+        sortOrder: index,
+      },
+    });
+    services.set(service.name, created);
+  }
+
+  async function createStaff(name: string, title: string, serviceNames: string[], sortOrder: number) {
+    const staff = await prisma.staff.create({
+      data: { businessId: business.id, name, title, sortOrder },
+    });
+
+    for (const serviceName of serviceNames) {
+      const service = services.get(serviceName);
+      if (!service) throw new Error(`Servicio no encontrado en el seed: ${serviceName}`);
+      await prisma.staffService.create({ data: { staffId: staff.id, serviceId: service.id } });
+    }
+
+    // Lunes a sábado, 9:00 a 19:00 con descanso de 14:00 a 15:00.
+    for (const weekday of [1, 2, 3, 4, 5, 6]) {
+      await prisma.scheduleRule.create({
+        data: {
+          businessId: business.id,
+          staffId: staff.id,
+          weekday,
+          startMinute: 9 * 60,
+          endMinute: 19 * 60,
+          breakStartMinute: 14 * 60,
+          breakEndMinute: 15 * 60,
+        },
+      });
+    }
+
+    return staff;
+  }
+
+  const mariana = await createStaff(
+    "Mariana",
+    "Estilista",
+    ["Corte y peinado", "Corte dama", "Tinte completo", "Limpieza facial"],
+    0,
+  );
+  const paola = await createStaff("Paola", "Manicurista", ["Manicure clásico", "Uñas de gel"], 1);
+  const diego = await createStaff("Diego", "Barbero", ["Corte de barbería", "Arreglo de barba"], 2);
+
+  const clients = new Map<string, { id: string; name: string }>();
+  for (const [name, phone, email] of [
+    ["Ana López", "+52 55 1111 1111", "ana@ejemplo.mx"],
+    ["Carlos Ruiz", "+52 55 2222 2222", "carlos@ejemplo.mx"],
+    ["Sofía Méndez", "+52 55 3333 3333", "sofia@ejemplo.mx"],
+    ["Luis Torres", "+52 55 4444 4444", "luis@ejemplo.mx"],
+  ] as const) {
+    const client = await prisma.client.create({
+      data: { businessId: business.id, name, phone, email },
+    });
+    clients.set(name, client);
+  }
+
+  type AppointmentSeed = {
+    clientName: string;
+    staff: { id: string };
+    serviceNames: string[];
+    startAt: Date;
+    status: "CONFIRMED" | "COMPLETED";
+    review?: { rating: number; comment: string };
+  };
+
+  const appointments: AppointmentSeed[] = [
+    {
+      clientName: "Ana López",
+      staff: mariana,
+      serviceNames: ["Corte y peinado"],
+      startAt: atUtc(1, 16, 0), // 10:00 en CDMX
+      status: "CONFIRMED",
+    },
+    {
+      clientName: "Sofía Méndez",
+      staff: paola,
+      serviceNames: ["Uñas de gel"],
+      startAt: atUtc(1, 18, 0), // 12:00 en CDMX
+      status: "CONFIRMED",
+    },
+    {
+      clientName: "Carlos Ruiz",
+      staff: diego,
+      serviceNames: ["Corte de barbería", "Arreglo de barba"],
+      startAt: atUtc(1, 20, 0), // 14:00 en CDMX
+      status: "CONFIRMED",
+    },
+    {
+      clientName: "Luis Torres",
+      staff: mariana,
+      serviceNames: ["Limpieza facial"],
+      startAt: atUtc(1, 22, 0), // 16:00 en CDMX
+      status: "CONFIRMED",
+    },
+    {
+      clientName: "Ana López",
+      staff: mariana,
+      serviceNames: ["Corte dama"],
+      startAt: atUtc(-1, 17, 0), // ayer 11:00 en CDMX
+      status: "COMPLETED",
+      review: { rating: 5, comment: "Quedé encantada con el corte. Súper amable y puntual." },
+    },
+  ];
+
+  for (const [index, appointment] of appointments.entries()) {
+    const client = clients.get(appointment.clientName);
+    if (!client) throw new Error(`Cliente no encontrado en el seed: ${appointment.clientName}`);
+
+    const items = appointment.serviceNames.map((serviceName) => {
+      const service = services.get(serviceName);
+      if (!service) throw new Error(`Servicio no encontrado en el seed: ${serviceName}`);
+      return { ...service, name: serviceName };
+    });
+
+    const totalMinutes = items.reduce((total, item) => total + item.durationMin + item.bufferMin, 0);
+    const endAt = addMinutes(appointment.startAt, totalMinutes);
+
+    const created = await prisma.appointment.create({
+      data: {
+        businessId: business.id,
+        clientId: client.id,
+        staffId: appointment.staff.id,
+        startAt: appointment.startAt,
+        endAt,
+        status: appointment.status,
+        source: index % 2 === 0 ? "ONLINE" : "RECEPTION",
+        notes: index === 2 ? "Pidió navaja y toalla caliente." : undefined,
+        items: {
+          create: items.map((item, itemIndex) => ({
+            serviceId: item.id,
+            serviceName: item.name,
+            durationMin: item.durationMin,
+            bufferMin: item.bufferMin,
+            priceCents: item.priceCents,
+            sortOrder: itemIndex,
+          })),
+        },
+      },
+    });
+
+    if (appointment.review) {
+      await prisma.review.create({
+        data: {
+          businessId: business.id,
+          appointmentId: created.id,
+          clientId: client.id,
+          rating: appointment.review.rating,
+          comment: appointment.review.comment,
+          approved: true,
+        },
+      });
+    }
+  }
+
+  for (const [index, caption] of ["Nuestro espacio", "Rincón de uñas", "Antes y después"].entries()) {
+    await prisma.businessPhoto.create({
+      data: {
+        businessId: business.id,
+        url: `https://picsum.photos/seed/miagendaapp-${index + 1}/800/600`,
+        caption,
+        sortOrder: index,
+      },
+    });
+  }
+
+  console.log("Datos de ejemplo listos:");
+  console.log(`  Negocio:      http://localhost:5173/b/${DEMO_SLUG}`);
+  console.log(`  Dueña:        mariana@miagendaapp.local / ${DEMO_PASSWORD}`);
+  console.log(`  Recepción:    recepcion@miagendaapp.local / ${DEMO_PASSWORD}`);
+  console.log(`  Super-admin:  ${SUPER_ADMIN_EMAIL} / ${SUPER_ADMIN_PASSWORD}`);
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

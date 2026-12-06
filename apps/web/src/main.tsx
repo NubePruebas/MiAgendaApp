@@ -2,16 +2,30 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import "./index.css";
+import { AuthProvider } from "./lib/auth";
 import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { AdminHomePage } from "./admin/AdminHomePage";
+import { AdminLayout } from "./admin/AdminLayout";
 
 const router = createBrowserRouter([
   { path: "/", element: <HomePage /> },
+  { path: "/login", element: <LoginPage /> },
+  { path: "/registro", element: <RegisterPage /> },
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [{ index: true, element: <AdminHomePage /> }],
+  },
   { path: "*", element: <NotFoundPage /> },
 ]);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );

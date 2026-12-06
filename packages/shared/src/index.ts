@@ -37,5 +37,29 @@ export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
 export const PLAN_CODES = ["FREE", "PRO"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
-export const STAFF_ROLES = ["OWNER", "RECEPTION"] as const;
-export type StaffRole = (typeof STAFF_ROLES)[number];
+export const USER_ROLES = ["OWNER", "RECEPTION", "SUPER_ADMIN"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export type AuthBusiness = {
+  id: string;
+  name: string;
+  slug: string;
+  status: BusinessStatus;
+  plan: PlanCode;
+  timezone: string;
+  currency: string;
+  accentColor: string;
+};
+
+export type AuthUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  businessId: string | null;
+  business: AuthBusiness | null;
+};
+
+export type AuthSession = {
+  user: AuthUser | null;
+};

@@ -6,6 +6,7 @@ import type { HealthResponse } from "@miagendaapp/shared";
 import { prisma } from "./db";
 import { env } from "./env";
 import { errorHandler } from "./http";
+import { authRouter } from "./routes/auth";
 
 export function createApp() {
   const app = express();
@@ -23,6 +24,8 @@ export function createApp() {
     const body: HealthResponse = { status: "ok", database };
     res.status(database === "up" ? 200 : 503).json(body);
   });
+
+  app.use("/api/auth", authRouter);
 
   if (env.NODE_ENV === "production") {
     const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");

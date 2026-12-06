@@ -6,7 +6,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 1 completada:** esqueleto del monorepo, API con healthcheck, web con landing y PostgreSQL listo.
 
-Siguiente: Fase 2 (esquema completo, datos demo, login y roles).
+**Fase 2 completada:** esquema completo, migración inicial con restricción anti doble reserva, negocio demo y autenticación con roles.
+
+Siguiente: Fase 3 (panel de administración: servicios, equipo y horarios).
 
 ## Tecnologías
 
@@ -31,6 +33,30 @@ npm run dev
 Abre http://localhost:5173
 
 La API queda en http://localhost:3001 y su healthcheck en http://localhost:3001/api/health
+
+Si el puerto 5173 está ocupado, Vite usa el siguiente (5174, 5175…).
+
+## Cuentas de ejemplo (solo desarrollo)
+
+| Quién | Correo | Contraseña |
+|---|---|---|
+| Dueña del negocio demo | `mariana@miagendaapp.local` | `demo1234` |
+| Recepción | `recepcion@miagendaapp.local` | `demo1234` |
+| Super-admin | `admin@miagendaapp.local` | `admin1234` |
+
+El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios, equipo, horarios, clientes y citas de ejemplo.
+
+## Autenticación
+
+- Sesión con cookie httpOnly; el token se guarda hasheado (SHA-256).
+- Contraseñas con `scrypt` y salt aleatorio.
+- Roles: `OWNER`, `RECEPTION`, `SUPER_ADMIN`.
+- Auto-registro de negocios en `POST /api/auth/register`.
+- Panel del negocio protegido en `/admin`; landing en `/`.
+
+## Base de datos
+
+La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restricción de exclusión de PostgreSQL (`appointment_no_overlap`) que impide dos citas solapadas del mismo profesional; las citas canceladas o con no-show liberan el horario.
 
 ## Scripts
 

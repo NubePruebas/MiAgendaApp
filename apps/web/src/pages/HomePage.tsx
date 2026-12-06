@@ -125,7 +125,7 @@ export function HomePage() {
           </a>
         </nav>
         <Link
-          to="/"
+          to="/login"
           className="rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800"
         >
           Entrar
@@ -147,7 +147,7 @@ export function HomePage() {
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
-                  to="/"
+                  to="/registro"
                   className="rounded-full bg-brand-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
                 >
                   Empezar gratis
@@ -266,7 +266,7 @@ export function HomePage() {
               Crea tu página, comparte el enlace y empieza a recibir reservas. Sin instalaciones ni tarjetas.
             </p>
             <Link
-              to="/"
+              to="/registro"
               className="mt-8 inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-stone-900 hover:bg-stone-100"
             >
               Crear mi agenda gratis

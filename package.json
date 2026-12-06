@@ -12,6 +12,7 @@
     "build": "npm run build -w @miagendaapp/web",
     "start": "npm run start -w @miagendaapp/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w @miagendaapp/api",

@@ -1,0 +1,41 @@
+export type HealthResponse = {
+  status: "ok";
+  database: "up" | "down";
+};
+
+export type ApiErrorBody = {
+  error: string;
+};
+
+/** Zona horaria por defecto de la plataforma (México). */
+export const DEFAULT_TIMEZONE = "America/Mexico_City";
+
+/** Moneda por defecto de la plataforma. */
+export const DEFAULT_CURRENCY = "MXN";
+
+/** El cliente puede cancelar por su cuenta hasta este número de horas antes. */
+export const CANCEL_LIMIT_HOURS = 24;
+
+/** Anticipación mínima para reservar, en minutos. */
+export const BOOKING_MIN_LEAD_MINUTES = 60;
+
+/** Máxima anticipación para reservar, en días. */
+export const BOOKING_MAX_DAYS_AHEAD = 30;
+
+export const APPOINTMENT_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "COMPLETED",
+  "CANCELLED",
+  "NO_SHOW",
+] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
+export const BUSINESS_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+
+export const PLAN_CODES = ["FREE", "PRO"] as const;
+export type PlanCode = (typeof PLAN_CODES)[number];
+
+export const STAFF_ROLES = ["OWNER", "RECEPTION"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];

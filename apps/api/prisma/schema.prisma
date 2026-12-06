@@ -1,0 +1,12 @@
+// Base de datos de MiAgendaApp.
+// El esquema completo (negocios, servicios, staff, horarios y citas)
+// se añade en la Fase 2.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

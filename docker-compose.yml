@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: miagendaapp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: miagendaapp
+      POSTGRES_PASSWORD: miagendaapp
+      POSTGRES_DB: miagendaapp
+    ports:
+      - "5434:5432"
+    volumes:
+      - miagendaapp-db:/var/lib/postgresql/data
+
+volumes:
+  miagendaapp-db:

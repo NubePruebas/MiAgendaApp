@@ -1,0 +1,25 @@
+{
+  "name": "miagendaapp",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @miagendaapp/api\" \"npm run dev -w @miagendaapp/web\"",
+    "dev:api": "npm run dev -w @miagendaapp/api",
+    "dev:web": "npm run dev -w @miagendaapp/web",
+    "build": "npm run build -w @miagendaapp/web",
+    "start": "npm run start -w @miagendaapp/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @miagendaapp/api",
+    "db:seed": "npm run db:seed -w @miagendaapp/api",
+    "db:studio": "npm run db:studio -w @miagendaapp/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,29 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fdf4ff;
+  --color-brand-100: #fae8ff;
+  --color-brand-200: #f5d0fe;
+  --color-brand-300: #f0abfc;
+  --color-brand-400: #e879f9;
+  --color-brand-500: #d946ef;
+  --color-brand-600: #c026d3;
+  --color-brand-700: #a21caf;
+  --color-brand-800: #86198f;
+  --color-brand-900: #701a75;
+}
+
+body {
+  @apply bg-stone-50 font-sans text-stone-900 antialiased;
+}
+
+@utility bg-hero {
+  background-color: var(--color-brand-50);
+  background-image:
+    radial-gradient(ellipse 55% 55% at 92% 8%, rgb(240 171 252 / 0.55), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 6% 90%, rgb(251 207 232 / 0.6), transparent 70%),
+    linear-gradient(180deg, #ffffff, var(--color-brand-50));
+}

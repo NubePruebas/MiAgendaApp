@@ -31,6 +31,9 @@ export const APPOINTMENT_STATUSES = [
 ] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
+export const APPOINTMENT_SOURCES = ["ONLINE", "RECEPTION"] as const;
+export type AppointmentSource = (typeof APPOINTMENT_SOURCES)[number];
+
 export const BUSINESS_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
 
@@ -235,4 +238,40 @@ export type AdminAppointmentSummary = {
   staffId: string;
   staffName: string;
   services: string[];
+};
+
+export type AdminAgendaStaff = {
+  id: string;
+  name: string;
+  title: string | null;
+  rules: Array<{
+    startMinute: number;
+    endMinute: number;
+    breakStartMinute: number | null;
+    breakEndMinute: number | null;
+  }>;
+  timeOffs: Array<{ startAt: string; endAt: string; reason: string | null }>;
+};
+
+export type AdminAgendaAppointment = {
+  id: string;
+  status: AppointmentStatus;
+  source: AppointmentSource;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  notes: string | null;
+  cancelToken: string;
+  client: { name: string; phone: string; email: string | null; notes: string | null };
+  staffId: string;
+  staffName: string;
+  items: Array<{ serviceId: string; serviceName: string; durationMin: number; priceCents: number }>;
+};
+
+export type AdminAgenda = {
+  date: string;
+  timezone: string;
+  businessHour: BusinessHourView | null;
+  staff: AdminAgendaStaff[];
+  appointments: AdminAgendaAppointment[];
 };

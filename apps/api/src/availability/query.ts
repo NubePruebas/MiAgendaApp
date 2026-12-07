@@ -27,6 +27,8 @@ type AvailabilityInput = {
   date: string;
   staffId?: string;
   now?: Date;
+  /** Cita que se está reprogramando: no debe bloquear sus propias horas. */
+  excludeAppointmentId?: string;
 };
 
 /** Calcula la disponibilidad real de un negocio para una fecha local. */
@@ -65,6 +67,7 @@ export async function findAvailability(input: AvailabilityInput): Promise<Availa
           status: { notIn: ["CANCELLED", "NO_SHOW"] },
           startAt: { lt: dayEnd },
           endAt: { gt: dayStart },
+          ...(input.excludeAppointmentId ? { id: { not: input.excludeAppointmentId } } : {}),
         },
         select: { startAt: true, endAt: true },
       },

@@ -19,7 +19,6 @@ export function AdminHomePage() {
   const { user } = useAuth();
   const business = user?.business;
   const firstName = user?.name.split(" ")[0] ?? "";
-  const canEdit = user?.role === "OWNER";
 
   const [counts, setCounts] = useState<Counts | null>(null);
   const [pending, setPending] = useState<AdminAppointmentSummary[]>([]);
@@ -80,10 +79,18 @@ export function AdminHomePage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <header>
-        <p className="text-sm font-medium text-stone-500">{business?.name}</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Hola, {firstName}</h1>
-        <p className="mt-2 text-stone-600">Este es el resumen de tu negocio.</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-stone-500">{business?.name}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Hola, {firstName}</h1>
+          <p className="mt-2 text-stone-600">Este es el resumen de tu negocio.</p>
+        </div>
+        <Link
+          to="/admin/agenda"
+          className="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800"
+        >
+          Abrir agenda →
+        </Link>
       </header>
 
       {error ? (
@@ -184,28 +191,30 @@ export function AdminHomePage() {
                     {appointment.notes ? (
                       <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-500">{appointment.notes}</p>
                     ) : null}
-                    {canEdit ? (
-                      <div className="mt-3 flex gap-2">
-                        <button
-                          type="button"
-                          disabled={busyId === appointment.id}
-                          onClick={() => decide(appointment.id, "CONFIRMED")}
-                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                        >
-                          Confirmar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === appointment.id}
-                          onClick={() => decide(appointment.id, "CANCELLED")}
-                          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
-                        >
-                          Rechazar
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-xs text-stone-400">Solo el dueño puede confirmar o rechazar.</p>
-                    )}
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === appointment.id}
+                        onClick={() => decide(appointment.id, "CONFIRMED")}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === appointment.id}
+                        onClick={() => decide(appointment.id, "CANCELLED")}
+                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                      >
+                        Rechazar
+                      </button>
+                      <Link
+                        to="/admin/agenda"
+                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-50"
+                      >
+                        Ver en agenda
+                      </Link>
+                    </div>
                   </li>
                 ))}
               </ul>

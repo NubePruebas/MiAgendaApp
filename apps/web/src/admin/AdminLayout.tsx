@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 
 const NAV_LINKS = [
   { to: "/admin", label: "Inicio", end: true },
+  { to: "/admin/agenda", label: "Agenda" },
   { to: "/admin/servicios", label: "Servicios" },
   { to: "/admin/equipo", label: "Equipo" },
   { to: "/admin/horarios", label: "Horarios" },

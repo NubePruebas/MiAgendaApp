@@ -14,7 +14,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 5 completada:** reserva pública de principio a fin, confirmación automática o con aprobación, enlace de cita y cancelación en línea hasta 24 h antes.
 
-Siguiente: Fase 6 (agenda visual del negocio y reprogramación).
+**Fase 6 completada:** agenda visual por profesional, cambios de estado operativos y reprogramación de citas.
+
+Siguiente: Fase 7 (reseñas, fotos y PWA).
 
 ## Tecnologías
 
@@ -62,7 +64,7 @@ El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios
 
 ## Panel de administración (Fase 3)
 
-Rutas del panel: `/admin` (inicio), `/admin/servicios`, `/admin/equipo`, `/admin/horarios` y `/admin/configuracion`.
+Rutas del panel: `/admin` (inicio), `/admin/agenda`, `/admin/servicios`, `/admin/equipo`, `/admin/horarios`, `/admin/disponibilidad` y `/admin/configuracion`.
 
 API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 
@@ -75,7 +77,8 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Equipo | `GET/POST /api/admin/staff`, `PATCH/DELETE /api/admin/staff/:id` |
 | Horario | `GET/PUT /api/admin/staff/:id/schedule` |
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
-| Citas | `GET /api/admin/appointments/pending`, `PATCH /api/admin/appointments/:id/status` |
+| Citas | `GET /api/admin/appointments/pending`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
+| Agenda | `GET /api/admin/agenda?date=YYYY-MM-DD&staffId=…`, `GET /api/admin/agenda/availability?date=…&appointmentId=…` |
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
 
@@ -93,6 +96,15 @@ El negocio define su horario de apertura y cierre por día; cada profesional tie
 | `GET /api/public/b/:slug/availability?serviceIds=…&date=YYYY-MM-DD&staffId=…` | Huecos disponibles (15 min) |
 
 Las horas se calculan en la zona horaria del negocio. La vista previa está en `/admin/disponibilidad`.
+
+## Agenda (Fase 6)
+
+La agenda del panel vive en `/admin/agenda`. Muestra una columna por profesional con la línea de tiempo del día, respetando el horario del negocio, los turnos y las ausencias.
+
+- Navegación por día, filtro por profesional y contadores por estado.
+- Cambios de estado: pendiente → confirmada/cancelada; confirmada → completada/cancelada/no asistió.
+- Reprogramación con las mismas reglas de disponibilidad, excluyendo la cita que se está moviendo para que no se bloquee a sí misma.
+- Dueño y recepción pueden operar la agenda; la configuración del negocio sigue siendo solo del dueño.
 
 ## Reserva pública (Fase 5)
 

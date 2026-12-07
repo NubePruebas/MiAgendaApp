@@ -11,6 +11,7 @@ import { PublicBookingPage } from "./pages/PublicBookingPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
+import { AgendaPage } from "./admin/AgendaPage";
 import { AvailabilityPage } from "./admin/AvailabilityPage";
 import { SchedulePage } from "./admin/SchedulePage";
 import { ServicesPage } from "./admin/ServicesPage";
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
     element: <AdminLayout />,
     children: [
       { index: true, element: <AdminHomePage /> },
+      { path: "agenda", element: <AgendaPage /> },
       { path: "servicios", element: <ServicesPage /> },
       { path: "equipo", element: <StaffPage /> },
       { path: "horarios", element: <SchedulePage /> },

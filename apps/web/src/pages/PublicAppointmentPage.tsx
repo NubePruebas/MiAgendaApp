@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import type { PublicAppointment } from "@miagendaapp/shared";
+import { api, errorMessage } from "../lib/api";
+import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
+
+const STATUS_LABEL: Record<PublicAppointment["status"], string> = {
+  PENDING: "Pendiente de confirmación",
+  CONFIRMED: "Cita confirmada",
+  CANCELLED: "Cita cancelada",
+  COMPLETED: "Cita completada",
+  NO_SHOW: "No asistió",
+};
+
+export function PublicAppointmentPage() {
+  const { token = "" } = useParams();
+  const [appointment, setAppointment] = useState<PublicAppointment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        setAppointment(await api.get<PublicAppointment>(`/public/appointments/${token}`));
+      } catch (caught) {
+        setError(errorMessage(caught));
+      } finally {
+        setLoading(false);
+      }
+    }
+    void load();
+  }, [token]);
+
+  async function cancel() {
+    setCancelling(true);
+    setError(null);
+    try {
+      setAppointment(await api.post<PublicAppointment>(`/public/appointments/${token}/cancel`));
+      setConfirmingCancel(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="grid min-h-dvh place-items-center text-sm text-stone-500">Cargando tu cita…</div>;
+  }
+
+  if (!appointment) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-6">
+        <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-8 text-center">
+          <h1 className="text-xl font-semibold">No encontramos la cita</h1>
+          <p className="mt-2 text-sm text-stone-600">{error ?? "Revisa el enlace o contacta al negocio."}</p>
+          <Link to="/" className="mt-6 inline-block text-sm font-semibold text-stone-700 hover:underline">
+            Ir a MiAgendaApp
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const accent = appointment.business.accentColor;
+  const total = appointment.services.reduce((sum, service) => sum + service.priceCents, 0);
+  const whatsappDigits = appointment.business.phone?.replace(/\D/g, "");
+  const whatsappText = encodeURIComponent(
+    `Hola ${appointment.business.name}, reservé una cita para ${formatDateInZone(
+      appointment.startAt,
+      appointment.timezone,
+    )} a las ${formatTimeInZone(appointment.startAt, appointment.timezone)}. Mi nombre es ${appointment.client.name}.`,
+  );
+
+  return (
+    <div className="min-h-dvh bg-stone-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-lg">
+        <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8" style={{ borderTopColor: accent, borderTopWidth: 4 }}>
+          <p className="text-sm font-semibold" style={{ color: accent }}>
+            {STATUS_LABEL[appointment.status]}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{appointment.business.name}</h1>
+          {appointment.status === "PENDING" ? (
+            <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              Tu solicitud fue recibida. El negocio confirmará la cita y te avisará por WhatsApp.
+            </p>
+          ) : null}
+          {appointment.status === "CONFIRMED" ? (
+            <p className="mt-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              ¡Todo listo! Te esperamos el {formatDateInZone(appointment.startAt, appointment.timezone)}.
+            </p>
+          ) : null}
+          {appointment.status === "CANCELLED" ? (
+            <p className="mt-2 rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-600">
+              Esta cita fue cancelada y el horario quedó libre.
+            </p>
+          ) : null}
+
+          <dl className="mt-6 space-y-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-stone-500">Fecha</dt>
+              <dd className="text-right font-medium capitalize">
+                {formatDateInZone(appointment.startAt, appointment.timezone)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-stone-500">Hora</dt>
+              <dd className="text-right font-medium">
+                {formatTimeInZone(appointment.startAt, appointment.timezone)} –{" "}
+                {formatTimeInZone(appointment.endAt, appointment.timezone)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-stone-500">Profesional</dt>
+              <dd className="text-right font-medium">{appointment.staff.name}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-stone-500">A nombre de</dt>
+              <dd className="text-right font-medium">{appointment.client.name}</dd>
+            </div>
+            {appointment.business.address ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-stone-500">Dirección</dt>
+                <dd className="text-right font-medium">{appointment.business.address}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          <div className="mt-5 border-t border-stone-100 pt-4">
+            <h2 className="text-sm font-semibold text-stone-500">Servicios</h2>
+            <ul className="mt-2 space-y-1 text-sm">
+              {appointment.services.map((service) => (
+                <li key={service.id} className="flex justify-between gap-3">
+                  <span className="text-stone-700">
+                    {service.name}
+                    <span className="ml-1 text-xs text-stone-400">({formatDuration(service.durationMin)})</span>
+                  </span>
+                  <span className="tabular-nums text-stone-500">{formatMoney(service.priceCents)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex justify-between border-t border-stone-100 pt-2 text-sm font-semibold">
+              <span>Total</span>
+              <span>{formatMoney(total)}</span>
+            </div>
+          </div>
+
+          {appointment.client.notes ? (
+            <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-xs text-stone-500">
+              Nota: {appointment.client.notes}
+            </p>
+          ) : null}
+
+          {error ? (
+            <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-6 space-y-2">
+            {whatsappDigits ? (
+              <a
+                href={`https://wa.me/${whatsappDigits}?text=${whatsappText}`}
+                target="_blank"
+                rel="noreferrer"
+                className="block rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Escribir por WhatsApp
+              </a>
+            ) : null}
+
+            {appointment.canCancel ? (
+              confirmingCancel ? (
+                <div className="rounded-xl border border-rose-200 p-4">
+                  <p className="text-sm text-stone-700">¿Seguro que quieres cancelar tu cita?</p>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingCancel(false)}
+                      className="flex-1 rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-semibold text-stone-700"
+                    >
+                      Conservar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancel}
+                      disabled={cancelling}
+                      className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                      {cancelling ? "Cancelando…" : "Sí, cancelar"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(true)}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-600 hover:bg-stone-50"
+                >
+                  Cancelar cita
+                </button>
+              )
+            ) : appointment.status === "PENDING" || appointment.status === "CONFIRMED" ? (
+              <p className="text-center text-xs text-stone-500">
+                Ya no se puede cancelar en línea (menos de 24 h). Contacta directamente al negocio.
+              </p>
+            ) : null}
+
+            <Link
+              to={`/b/${appointment.business.slug}`}
+              className="block rounded-xl px-4 py-3 text-center text-sm font-semibold text-stone-600 hover:bg-stone-50"
+            >
+              Reservar otra cita
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

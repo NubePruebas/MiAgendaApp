@@ -36,6 +36,7 @@ businessRouter.get("/", async (_req, res) => {
       currency: true,
       plan: true,
       status: true,
+      autoConfirmAppointments: true,
     },
   });
   if (!business) throw new HttpError(404, "Negocio no encontrado.");
@@ -43,7 +44,7 @@ businessRouter.get("/", async (_req, res) => {
 });
 
 const updateSchema = z.object({
-  name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres.").max(80),
+  name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres.").max(80).optional(),
   description: z.string().trim().max(500).nullable().optional(),
   address: z.string().trim().max(200).nullable().optional(),
   phone: z.string().trim().max(30).nullable().optional(),
@@ -59,6 +60,7 @@ const updateSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "El color debe tener el formato #RRGGBB.")
     .optional(),
   timezone: z.string().trim().min(1).refine(isValidTimezone, "Zona horaria inválida.").optional(),
+  autoConfirmAppointments: z.boolean().optional(),
 });
 
 businessRouter.patch("/", requireOwner, async (req, res) => {
@@ -75,6 +77,9 @@ businessRouter.patch("/", requireOwner, async (req, res) => {
     ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl || null } : {}),
     ...(input.accentColor !== undefined ? { accentColor: input.accentColor } : {}),
     ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+    ...(input.autoConfirmAppointments !== undefined
+      ? { autoConfirmAppointments: input.autoConfirmAppointments }
+      : {}),
   };
 
   const business = await prisma.business.update({
@@ -95,6 +100,7 @@ businessRouter.patch("/", requireOwner, async (req, res) => {
       currency: true,
       plan: true,
       status: true,
+      autoConfirmAppointments: true,
     },
   });
 

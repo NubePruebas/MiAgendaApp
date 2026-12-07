@@ -22,6 +22,7 @@ type BusinessForm = {
   logoUrl: string;
   accentColor: string;
   timezone: string;
+  autoConfirmAppointments: boolean;
 };
 
 const TIMEZONES = [
@@ -45,6 +46,7 @@ function toForm(business: AdminBusiness): BusinessForm {
     logoUrl: business.logoUrl ?? "",
     accentColor: business.accentColor,
     timezone: business.timezone,
+    autoConfirmAppointments: business.autoConfirmAppointments,
   };
 }
 
@@ -92,6 +94,7 @@ export function SettingsPage() {
         logoUrl: form.logoUrl || null,
         accentColor: form.accentColor,
         timezone: form.timezone,
+        autoConfirmAppointments: form.autoConfirmAppointments,
       });
       setBusiness(updated);
       setForm(toForm(updated));
@@ -104,7 +107,7 @@ export function SettingsPage() {
     }
   }
 
-  function update(field: keyof BusinessForm, value: string) {
+  function update(field: Exclude<keyof BusinessForm, "autoConfirmAppointments">, value: string) {
     setForm((current) => (current ? { ...current, [field]: value } : current));
   }
 
@@ -123,7 +126,7 @@ export function SettingsPage() {
     <div className="mx-auto max-w-5xl">
       <PageHeader
         title="Configuración"
-        description="Estos datos aparecerán en tu página pública cuando la reserva online esté activa."
+        description="Estos datos aparecen en tu página pública de reservas."
       />
 
       {!canEdit ? (
@@ -269,6 +272,27 @@ export function SettingsPage() {
             </select>
           </label>
 
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              disabled={!canEdit}
+              checked={form.autoConfirmAppointments}
+              onChange={(event) =>
+                setForm((current) =>
+                  current ? { ...current, autoConfirmAppointments: event.target.checked } : current,
+                )
+              }
+            />
+            <span>
+              <span className="block text-sm font-medium text-stone-700">Confirmar citas automáticamente</span>
+              <span className="mt-0.5 block text-xs text-stone-500">
+                Si lo desactivas, las reservas nuevas quedarán como solicitudes pendientes. Los servicios marcados
+                como “requiere aprobación” siempre quedan pendientes.
+              </span>
+            </span>
+          </label>
+
           {canEdit ? (
             <div className="flex justify-end pt-2">
               <button type="submit" className={btnPrimary} disabled={saving}>
@@ -312,7 +336,7 @@ export function SettingsPage() {
             <p className="text-sm font-semibold text-stone-500">Tu enlace público</p>
             <p className="mt-1 break-all font-mono text-sm text-brand-700">{publicPath}</p>
             <p className="mt-2 text-xs text-stone-500">
-              Se activará cuando publiquemos la página de reservas.
+              Comparte este enlace para que tus clientes reserven en línea.
             </p>
           </div>
         </aside>

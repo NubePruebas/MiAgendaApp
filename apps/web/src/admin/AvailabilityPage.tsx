@@ -259,7 +259,7 @@ export function AvailabilityPage() {
           )}
 
           <p className="mt-6 text-xs text-stone-400">
-            La selección de una hora y la creación de la cita llegarán en la siguiente fase.
+            Tus clientes verán estas mismas horas en tu página pública de reserva.
           </p>
         </section>
       </div>

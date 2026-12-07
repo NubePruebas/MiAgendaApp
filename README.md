@@ -12,7 +12,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 4 completada:** horario de apertura/cierre del negocio, motor de disponibilidad y API pública de consulta. Vista previa en el panel en `/admin/disponibilidad`.
 
-Siguiente: Fase 5 (flujo de reserva pública de principio a fin).
+**Fase 5 completada:** reserva pública de principio a fin, confirmación automática o con aprobación, enlace de cita y cancelación en línea hasta 24 h antes.
+
+Siguiente: Fase 6 (agenda visual del negocio y reprogramación).
 
 ## Tecnologías
 
@@ -73,8 +75,11 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Equipo | `GET/POST /api/admin/staff`, `PATCH/DELETE /api/admin/staff/:id` |
 | Horario | `GET/PUT /api/admin/staff/:id/schedule` |
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
+| Citas | `GET /api/admin/appointments/pending`, `PATCH /api/admin/appointments/:id/status` |
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
+
+Cada negocio decide si las citas se confirman automáticamente o quedan pendientes, y cada servicio puede exigir aprobación sin importar el modo general. Las citas pendientes bloquean el horario hasta que el dueño las confirme o rechace desde el inicio del panel.
 
 ## Disponibilidad (Fase 4)
 
@@ -88,6 +93,18 @@ El negocio define su horario de apertura y cierre por día; cada profesional tie
 | `GET /api/public/b/:slug/availability?serviceIds=…&date=YYYY-MM-DD&staffId=…` | Huecos disponibles (15 min) |
 
 Las horas se calculan en la zona horaria del negocio. La vista previa está en `/admin/disponibilidad`.
+
+## Reserva pública (Fase 5)
+
+La página pública vive en `/b/:slug`. El cliente elige servicios, profesional (o “cualquiera disponible”), fecha y hora, y confirma como invitado con nombre y teléfono. El enlace de la cita confirmada es `/cita/:token`.
+
+| Endpoint público | Qué hace |
+|---|---|
+| `POST /api/public/b/:slug/appointments` | Crea la cita y devuelve su token |
+| `GET /api/public/appointments/:token` | Consulta la cita sin cuenta |
+| `POST /api/public/appointments/:token/cancel` | Cancela hasta 24 h antes |
+
+Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita solapes. La cita guarda una foto de los servicios, precios y duración. Si el negocio o algún servicio requieren aprobación, queda `PENDING` y bloquea el horario hasta que el dueño responda. La pantalla de la cita incluye un botón de WhatsApp con mensaje prellenado.
 
 ## Base de datos
 

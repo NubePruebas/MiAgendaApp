@@ -79,6 +79,7 @@ export type AdminBusiness = {
   currency: string;
   plan: PlanCode;
   status: BusinessStatus;
+  autoConfirmAppointments: boolean;
 };
 
 export type AdminCategory = {
@@ -98,6 +99,7 @@ export type AdminService = {
   bufferMin: number;
   priceCents: number;
   active: boolean;
+  requiresApproval: boolean;
   sortOrder: number;
   staffIds: string[];
 };
@@ -162,6 +164,7 @@ export type PublicService = {
   bufferMin: number;
   priceCents: number;
   photoUrl: string | null;
+  requiresApproval: boolean;
   category: { id: string; name: string } | null;
   staffIds: string[];
 };
@@ -187,4 +190,49 @@ export type AvailabilityResponse = {
   durationMin: number;
   slotStepMin: number;
   slots: AvailabilitySlotView[];
+};
+
+export type PublicAppointmentService = {
+  id: string;
+  name: string;
+  durationMin: number;
+  priceCents: number;
+};
+
+export type PublicAppointment = {
+  token: string;
+  status: AppointmentStatus;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  timezone: string;
+  client: { name: string; phone: string; email: string | null; notes: string | null };
+  staff: { id: string; name: string };
+  business: {
+    name: string;
+    slug: string;
+    address: string | null;
+    phone: string | null;
+    instagram: string | null;
+    logoUrl: string | null;
+    accentColor: string;
+  };
+  services: PublicAppointmentService[];
+  canCancel: boolean;
+  cancelDeadline: string;
+};
+
+export type AdminAppointmentSummary = {
+  id: string;
+  status: AppointmentStatus;
+  source: string;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  notes: string | null;
+  clientName: string;
+  clientPhone: string;
+  staffId: string;
+  staffName: string;
+  services: string[];
 };

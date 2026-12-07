@@ -24,6 +24,7 @@ type ServiceForm = {
   bufferMin: string;
   price: string;
   active: boolean;
+  requiresApproval: boolean;
   staffIds: string[];
 };
 
@@ -37,6 +38,7 @@ const emptyService: ServiceForm = {
   bufferMin: "5",
   price: "250",
   active: true,
+  requiresApproval: false,
   staffIds: [],
 };
 
@@ -93,6 +95,7 @@ export function ServicesPage() {
       bufferMin: String(service.bufferMin),
       price: (service.priceCents / 100).toFixed(2),
       active: service.active,
+      requiresApproval: service.requiresApproval,
       staffIds: service.staffIds,
     });
   }
@@ -127,6 +130,7 @@ export function ServicesPage() {
       bufferMin: buffer,
       priceCents: Math.round(price * 100),
       active: serviceForm.active,
+      requiresApproval: serviceForm.requiresApproval,
       staffIds: serviceForm.staffIds,
     };
 
@@ -459,6 +463,21 @@ export function ServicesPage() {
               Servicio activo (visible para reservar)
             </label>
 
+            <label className="flex items-start gap-2 text-sm font-medium text-stone-700">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={serviceForm.requiresApproval}
+                onChange={(event) => setServiceForm({ ...serviceForm, requiresApproval: event.target.checked })}
+              />
+              <span>
+                Requiere aprobación del negocio
+                <span className="mt-0.5 block text-xs font-normal text-stone-500">
+                  Las citas con este servicio quedarán pendientes aunque la confirmación automática esté activa.
+                </span>
+              </span>
+            </label>
+
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className={btnSecondary} onClick={() => setServiceForm(null)}>
                 Cancelar
@@ -530,6 +549,11 @@ function ServiceCard({
           {!service.active ? (
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
               Inactivo
+            </span>
+          ) : null}
+          {service.requiresApproval ? (
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+              Con aprobación
             </span>
           ) : null}
         </div>

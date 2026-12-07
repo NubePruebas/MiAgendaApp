@@ -25,6 +25,7 @@ function toAdminService(service: ServiceRow): AdminService {
     bufferMin: service.bufferMin,
     priceCents: service.priceCents,
     active: service.active,
+    requiresApproval: service.requiresApproval,
     sortOrder: service.sortOrder,
     staffIds: service.staff.map((link) => link.staffId),
   };
@@ -38,6 +39,7 @@ const createSchema = z.object({
   bufferMin: z.number().int().min(0).max(60).optional(),
   priceCents: z.number().int().min(0, "El precio no puede ser negativo.").max(10_000_000),
   active: z.boolean().optional(),
+  requiresApproval: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(9999).optional(),
   staffIds: z.array(z.string().min(1)).max(50).optional(),
 });
@@ -90,6 +92,7 @@ servicesRouter.post("/", requireOwner, async (req, res) => {
       bufferMin: input.bufferMin ?? 0,
       priceCents: input.priceCents,
       active: input.active ?? true,
+      requiresApproval: input.requiresApproval ?? false,
       sortOrder: input.sortOrder ?? count,
       staff: { create: staffIds.map((staffId) => ({ staffId })) },
     },
@@ -121,6 +124,7 @@ servicesRouter.patch("/:id", requireOwner, async (req, res) => {
     ...(input.bufferMin !== undefined ? { bufferMin: input.bufferMin } : {}),
     ...(input.priceCents !== undefined ? { priceCents: input.priceCents } : {}),
     ...(input.active !== undefined ? { active: input.active } : {}),
+    ...(input.requiresApproval !== undefined ? { requiresApproval: input.requiresApproval } : {}),
     ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
   };
 

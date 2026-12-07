@@ -55,6 +55,8 @@ model Business {
   instagram   String?
   logoUrl     String?
   accentColor String         @default("#a21caf")
+  /// Si es false, las citas nuevas quedan pendientes de aprobación del negocio.
+  autoConfirmAppointments Boolean @default(true)
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
 
@@ -160,6 +162,8 @@ model Service {
   priceCents  Int
   photoUrl    String?
   active      Boolean          @default(true)
+  /// Si es true, las citas con este servicio requieren aprobación del negocio.
+  requiresApproval Boolean     @default(false)
   sortOrder   Int              @default(0)
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
 

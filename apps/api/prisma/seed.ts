@@ -27,6 +27,7 @@ type ServiceSeed = {
   priceCents: number;
   category: "Cabello" | "Uñas" | "Faciales";
   description?: string;
+  requiresApproval?: boolean;
 };
 
 const SERVICES: ServiceSeed[] = [
@@ -39,11 +40,12 @@ const SERVICES: ServiceSeed[] = [
     priceCents: 90000,
     category: "Cabello",
     description: "Incluye diagnóstico y tratamiento de color.",
+    requiresApproval: true,
   },
   { name: "Corte de barbería", durationMin: 40, bufferMin: 5, priceCents: 20000, category: "Cabello" },
   { name: "Arreglo de barba", durationMin: 30, bufferMin: 5, priceCents: 15000, category: "Cabello" },
   { name: "Manicure clásico", durationMin: 45, bufferMin: 5, priceCents: 20000, category: "Uñas" },
-  { name: "Uñas de gel", durationMin: 75, bufferMin: 10, priceCents: 35000, category: "Uñas" },
+  { name: "Uñas de gel", durationMin: 75, bufferMin: 10, priceCents: 35000, category: "Uñas", requiresApproval: true },
   { name: "Limpieza facial", durationMin: 60, bufferMin: 10, priceCents: 45000, category: "Faciales" },
 ];
 
@@ -135,6 +137,7 @@ async function main(): Promise<void> {
         durationMin: service.durationMin,
         bufferMin: service.bufferMin,
         priceCents: service.priceCents,
+        requiresApproval: service.requiresApproval ?? false,
         sortOrder: index,
       },
     });
@@ -181,10 +184,10 @@ async function main(): Promise<void> {
 
   const clients = new Map<string, { id: string; name: string }>();
   for (const [name, phone, email] of [
-    ["Ana López", "+52 55 1111 1111", "ana@ejemplo.mx"],
-    ["Carlos Ruiz", "+52 55 2222 2222", "carlos@ejemplo.mx"],
-    ["Sofía Méndez", "+52 55 3333 3333", "sofia@ejemplo.mx"],
-    ["Luis Torres", "+52 55 4444 4444", "luis@ejemplo.mx"],
+    ["Ana López", "+525511111111", "ana@ejemplo.mx"],
+    ["Carlos Ruiz", "+525522222222", "carlos@ejemplo.mx"],
+    ["Sofía Méndez", "+525533333333", "sofia@ejemplo.mx"],
+    ["Luis Torres", "+525544444444", "luis@ejemplo.mx"],
   ] as const) {
     const client = await prisma.client.create({
       data: { businessId: business.id, name, phone, email },

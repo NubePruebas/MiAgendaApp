@@ -1,34 +1,55 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { AdminBusiness, AdminCategory, AdminService, AdminStaff } from "@miagendaapp/shared";
+import type {
+  AdminAppointmentSummary,
+  AdminBusiness,
+  AdminCategory,
+  AdminService,
+  AdminStaff,
+  BusinessHourView,
+} from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { formatDateTime } from "../lib/format";
 import { Banner, Loading } from "./ui";
 
-type Counts = { categories: number; services: number; staff: number; profileDone: boolean };
+type Counts = { categories: number; services: number; staff: number; profileDone: boolean; scheduleDone: boolean };
 
 export function AdminHomePage() {
   const { user } = useAuth();
   const business = user?.business;
   const firstName = user?.name.split(" ")[0] ?? "";
+  const canEdit = user?.role === "OWNER";
 
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [pending, setPending] = useState<AdminAppointmentSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function loadPending() {
+    setPending(await api.get<AdminAppointmentSummary[]>("/admin/appointments/pending"));
+  }
 
   useEffect(() => {
     async function load() {
       try {
-        const [categories, services, staff, businessData] = await Promise.all([
+        const [categories, services, staff, businessData, hours] = await Promise.all([
           api.get<AdminCategory[]>("/admin/categories"),
           api.get<AdminService[]>("/admin/services"),
           api.get<AdminStaff[]>("/admin/staff"),
           api.get<AdminBusiness>("/admin/business"),
+          api.get<BusinessHourView[]>("/admin/business-hours"),
         ]);
+        const [nextPending] = await Promise.all([
+          api.get<AdminAppointmentSummary[]>("/admin/appointments/pending").catch(() => []),
+        ]);
+        setPending(nextPending);
         setCounts({
           categories: categories.length,
           services: services.filter((service) => service.active).length,
           staff: staff.filter((member) => member.active).length,
           profileDone: Boolean(businessData.description && (businessData.phone || businessData.address)),
+          scheduleDone: hours.some((hour) => hour.active),
         });
       } catch (caught) {
         setError(errorMessage(caught));
@@ -37,10 +58,23 @@ export function AdminHomePage() {
     void load();
   }, []);
 
+  async function decide(id: string, status: "CONFIRMED" | "CANCELLED") {
+    setBusyId(id);
+    setError(null);
+    try {
+      await api.patch(`/admin/appointments/${id}/status`, { status });
+      await loadPending();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const steps = [
     { title: "Crea tus servicios", done: (counts?.services ?? 0) > 0, to: "/admin/servicios", hint: "Precio, duración y descanso." },
     { title: "Registra a tu equipo", done: (counts?.staff ?? 0) > 0, to: "/admin/equipo", hint: "Quién atiende y qué hace." },
-    { title: "Define tus horarios", done: false, to: "/admin/horarios", hint: "Días, horas y descansos." },
+    { title: "Define tus horarios", done: counts?.scheduleDone ?? false, to: "/admin/horarios", hint: "Días, horas y descansos." },
     { title: "Completa tu perfil", done: counts?.profileDone ?? false, to: "/admin/configuracion", hint: "Logo, color y contacto." },
   ];
 
@@ -96,12 +130,15 @@ export function AdminHomePage() {
                   <p className="text-sm font-semibold text-stone-500">Tu página pública</p>
                   <p className="mt-1 font-mono text-sm text-brand-700">/b/{business?.slug}</p>
                 </div>
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-                  Próximamente
-                </span>
+                <Link
+                  to={`/b/${business?.slug}`}
+                  className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  Abrir →
+                </Link>
               </div>
               <p className="mt-3 text-sm text-stone-600">
-                Se activará cuando publiquemos la reserva online. Mientras tanto, configura tu negocio.
+                Ya puedes compartir este enlace para que tus clientes reserven en línea.
               </p>
             </section>
 
@@ -115,6 +152,65 @@ export function AdminHomePage() {
               </p>
             </section>
           </div>
+
+          <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Solicitudes pendientes</h2>
+              <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-600">
+                {pending.length}
+              </span>
+            </div>
+            {pending.length === 0 ? (
+              <p className="mt-3 text-sm text-stone-500">
+                No hay citas esperando aprobación. Las solicitudes aparecen aquí cuando un servicio o el negocio
+                requiere confirmación.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {pending.map((appointment) => (
+                  <li key={appointment.id} className="rounded-xl border border-stone-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold">{appointment.clientName}</p>
+                        <p className="text-sm text-stone-500">
+                          {formatDateTime(appointment.startAt)} · {appointment.staffName}
+                        </p>
+                        <p className="mt-0.5 text-sm text-stone-500">{appointment.services.join(", ")}</p>
+                      </div>
+                      <a href={`tel:${appointment.clientPhone}`} className="text-sm font-medium text-brand-700">
+                        {appointment.clientPhone}
+                      </a>
+                    </div>
+                    {appointment.notes ? (
+                      <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-500">{appointment.notes}</p>
+                    ) : null}
+                    {canEdit ? (
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === appointment.id}
+                          onClick={() => decide(appointment.id, "CONFIRMED")}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                          Confirmar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === appointment.id}
+                          onClick={() => decide(appointment.id, "CANCELLED")}
+                          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                        >
+                          Rechazar
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-stone-400">Solo el dueño puede confirmar o rechazar.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-6">
             <h2 className="text-lg font-semibold">Primeros pasos</h2>

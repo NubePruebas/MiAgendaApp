@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireBusinessUser } from "../../auth/session";
+import { adminAppointmentsRouter } from "./appointments";
 import { businessRouter } from "./business";
 import { businessHoursRouter } from "./business-hours";
 import { categoriesRouter } from "./categories";
@@ -10,6 +11,7 @@ export const adminRouter = Router();
 
 adminRouter.use(requireBusinessUser);
 adminRouter.use("/business", businessRouter);
+adminRouter.use("/appointments", adminAppointmentsRouter);
 adminRouter.use("/business-hours", businessHoursRouter);
 adminRouter.use("/categories", categoriesRouter);
 adminRouter.use("/services", servicesRouter);

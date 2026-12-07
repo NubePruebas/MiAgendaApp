@@ -64,6 +64,7 @@ model Business {
   categories    ServiceCategory[]
   services      Service[]
   scheduleRules ScheduleRule[]
+  businessHours BusinessHour[]
   timeOffs      TimeOff[]
   appointments  Appointment[]
   reviews       Review[]
@@ -177,19 +178,32 @@ model StaffService {
   @@id([staffId, serviceId])
 }
 
+/// Horario de apertura y cierre del negocio por día. Minutos desde medianoche local.
+model BusinessHour {
+  id          String   @id @default(cuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  weekday     Int
+  openMinute  Int
+  closeMinute Int
+  active      Boolean  @default(true)
+
+  @@unique([businessId, weekday])
+}
+
 /// Horario semanal por profesional. Minutos desde medianoche en la zona del negocio.
 model ScheduleRule {
-  id               String  @id @default(cuid())
+  id               String   @id @default(cuid())
   businessId       String
   business         Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   staffId          String
-  staff            Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  staff            Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
   weekday          Int
   startMinute      Int
   endMinute        Int
   breakStartMinute Int?
   breakEndMinute   Int?
-  active           Boolean @default(true)
+  active           Boolean  @default(true)
 
   @@index([businessId, staffId, weekday])
 }

@@ -10,7 +10,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 3 completada:** panel de administración con servicios, categorías, equipo, horarios, ausencias y perfil del negocio. Todas las rutas filtran por el negocio de la sesión.
 
-Siguiente: Fase 4 (motor de disponibilidad y reserva pública).
+**Fase 4 completada:** horario de apertura/cierre del negocio, motor de disponibilidad y API pública de consulta. Vista previa en el panel en `/admin/disponibilidad`.
+
+Siguiente: Fase 5 (flujo de reserva pública de principio a fin).
 
 ## Tecnologías
 
@@ -65,6 +67,7 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Recurso | Endpoints |
 |---|---|
 | Negocio | `GET/PATCH /api/admin/business` |
+| Horario del negocio | `GET/PUT /api/admin/business-hours` |
 | Categorías | `GET/POST /api/admin/categories`, `PATCH/DELETE /api/admin/categories/:id` |
 | Servicios | `GET/POST /api/admin/services`, `PATCH/DELETE /api/admin/services/:id` |
 | Equipo | `GET/POST /api/admin/staff`, `PATCH/DELETE /api/admin/staff/:id` |
@@ -72,6 +75,19 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
+
+## Disponibilidad (Fase 4)
+
+El negocio define su horario de apertura y cierre por día; cada profesional tiene su turno dentro de ese horario. El motor calcula huecos de 15 minutos respetando descansos, ausencias, citas existentes y la ventana de reserva (1 hora a 30 días).
+
+| Endpoint público | Qué devuelve |
+|---|---|
+| `GET /api/public/b/:slug` | Datos públicos del negocio y su horario |
+| `GET /api/public/b/:slug/services` | Catálogo activo |
+| `GET /api/public/b/:slug/staff?serviceIds=…` | Profesionales que pueden realizar esos servicios |
+| `GET /api/public/b/:slug/availability?serviceIds=…&date=YYYY-MM-DD&staffId=…` | Huecos disponibles (15 min) |
+
+Las horas se calculan en la zona horaria del negocio. La vista previa está en `/admin/disponibilidad`.
 
 ## Base de datos
 

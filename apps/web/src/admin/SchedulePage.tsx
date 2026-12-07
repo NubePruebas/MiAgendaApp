@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { AdminStaff, ScheduleRuleView, TimeOffView } from "@miagendaapp/shared";
+import type { AdminStaff, BusinessHourView, ScheduleRuleView, TimeOffView } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDateTime, minutesToTime, timeToMinutes, WEEKDAYS } from "../lib/format";
@@ -54,6 +54,15 @@ function defaultTimeOffRange(): { start: string; end: string } {
   return { start: toLocalInput(start.toISOString()), end: toLocalInput(end.toISOString()) };
 }
 
+function emptyBusinessHours(): BusinessHourView[] {
+  return WEEKDAYS.map((day) => ({
+    weekday: day.value,
+    openMinute: 9 * 60,
+    closeMinute: 20 * 60,
+    active: false,
+  }));
+}
+
 export function SchedulePage() {
   const { user } = useAuth();
   const canEdit = user?.role === "OWNER";
@@ -61,6 +70,7 @@ export function SchedulePage() {
   const requestedStaff = searchParams.get("staff");
 
   const [staff, setStaff] = useState<AdminStaff[]>([]);
+  const [businessHours, setBusinessHours] = useState<BusinessHourView[]>(emptyBusinessHours());
   const [selectedId, setSelectedId] = useState<string>("");
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [timeOffs, setTimeOffs] = useState<TimeOffView[]>([]);
@@ -69,6 +79,7 @@ export function SchedulePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hoursSaving, setHoursSaving] = useState(false);
 
   const [timeOffForm, setTimeOffForm] = useState(defaultTimeOffRange());
   const [timeOffReason, setTimeOffReason] = useState("");
@@ -76,8 +87,12 @@ export function SchedulePage() {
   useEffect(() => {
     async function loadStaff() {
       try {
-        const members = await api.get<AdminStaff[]>("/admin/staff");
+        const [members, hours] = await Promise.all([
+          api.get<AdminStaff[]>("/admin/staff"),
+          api.get<BusinessHourView[]>("/admin/business-hours"),
+        ]);
         setStaff(members);
+        setBusinessHours(hours);
         const matched = members.find((member) => member.id === requestedStaff);
         setSelectedId(matched?.id ?? members[0]?.id ?? "");
       } catch (caught) {
@@ -139,6 +154,35 @@ export function SchedulePage() {
     setBlocks((current) => current.filter((block) => block.key !== key));
   }
 
+  function updateBusinessHour(weekday: number, patch: Partial<BusinessHourView>) {
+    setBusinessHours((current) =>
+      current.map((hour) => (hour.weekday === weekday ? { ...hour, ...patch } : hour)),
+    );
+  }
+
+  async function saveBusinessHours() {
+    setError(null);
+    setNotice(null);
+
+    for (const hour of businessHours) {
+      if (hour.active && hour.closeMinute <= hour.openMinute) {
+        setError(`El cierre del ${WEEKDAYS.find((day) => day.value === hour.weekday)?.label ?? "día"} debe ser después de la apertura.`);
+        return;
+      }
+    }
+
+    setHoursSaving(true);
+    try {
+      const saved = await api.put<BusinessHourView[]>("/admin/business-hours", businessHours);
+      setBusinessHours(saved);
+      setNotice("Horario del negocio guardado.");
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setHoursSaving(false);
+    }
+  }
+
   async function saveSchedule() {
     setError(null);
     setNotice(null);
@@ -146,6 +190,17 @@ export function SchedulePage() {
     for (const block of blocks) {
       const start = timeToMinutes(block.start);
       const end = timeToMinutes(block.end);
+      const dayHours = businessHours.find((hour) => hour.weekday === block.weekday && hour.active);
+      if (!dayHours) {
+        setError(`El negocio está cerrado el ${WEEKDAYS.find((day) => day.value === block.weekday)?.label.toLowerCase() ?? "día"}.`);
+        return;
+      }
+      if (start < dayHours.openMinute || end > dayHours.closeMinute) {
+        setError(
+          `El turno del ${WEEKDAYS.find((day) => day.value === block.weekday)?.label.toLowerCase() ?? "día"} debe estar dentro del horario del negocio (${minutesToTime(dayHours.openMinute)}–${minutesToTime(dayHours.closeMinute)}).`,
+        );
+        return;
+      }
       if (end <= start) {
         setError(`El horario del ${WEEKDAYS.find((day) => day.value === block.weekday)?.label ?? "día"} termina antes de empezar.`);
         return;
@@ -251,6 +306,87 @@ export function SchedulePage() {
         </div>
       ) : null}
 
+      <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Horario del negocio</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Define cuándo abre y cierra. Los turnos de cada profesional deben quedar dentro de este horario.
+            </p>
+          </div>
+          {canEdit ? (
+            <button type="button" className={btnSecondary} onClick={() => void saveBusinessHours()} disabled={hoursSaving}>
+              {hoursSaving ? "Guardando…" : "Guardar horario del negocio"}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {WEEKDAYS.map((day) => {
+            const hour =
+              businessHours.find((entry) => entry.weekday === day.value) ?? {
+                weekday: day.value,
+                openMinute: 9 * 60,
+                closeMinute: 20 * 60,
+                active: false,
+              };
+
+            return (
+              <div
+                key={day.value}
+                className={`rounded-xl border border-stone-100 p-3 ${hour.active ? "bg-stone-50/60" : "bg-white opacity-70"}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      disabled={!canEdit}
+                      checked={hour.active}
+                      onChange={(event) => updateBusinessHour(day.value, { active: event.target.checked })}
+                    />
+                    {day.label}
+                  </label>
+                  <span className={`text-xs font-medium ${hour.active ? "text-emerald-700" : "text-stone-400"}`}>
+                    {hour.active ? "Abierto" : "Cerrado"}
+                  </span>
+                </div>
+
+                {hour.active ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <label className="flex-1 text-xs font-medium text-stone-500">
+                      Abre
+                      <input
+                        type="time"
+                        step={900}
+                        disabled={!canEdit}
+                        className={`${inputClass} mt-1`}
+                        value={minutesToTime(hour.openMinute)}
+                        onChange={(event) =>
+                          updateBusinessHour(day.value, { openMinute: timeToMinutes(event.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="flex-1 text-xs font-medium text-stone-500">
+                      Cierra
+                      <input
+                        type="time"
+                        step={900}
+                        disabled={!canEdit}
+                        className={`${inputClass} mt-1`}
+                        value={minutesToTime(hour.closeMinute)}
+                        onChange={(event) =>
+                          updateBusinessHour(day.value, { closeMinute: timeToMinutes(event.target.value) })
+                        }
+                      />
+                    </label>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="mt-6 flex flex-wrap gap-2">
         {staff.map((member) => (
           <button
@@ -288,11 +424,15 @@ export function SchedulePage() {
             <div className="mt-4 space-y-3">
               {WEEKDAYS.map((day) => {
                 const dayBlocks = blocks.filter((block) => block.weekday === day.value);
+                const dayHours = businessHours.find((hour) => hour.weekday === day.value && hour.active);
                 return (
                   <div key={day.value} className="rounded-xl border border-stone-100 bg-stone-50/60 p-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold">{day.label}</p>
-                      {canEdit ? (
+                      <p className="text-sm font-semibold">
+                        {day.label}
+                        {!dayHours ? <span className="ml-2 text-xs font-normal text-stone-400">Negocio cerrado</span> : null}
+                      </p>
+                      {canEdit && dayHours ? (
                         <button
                           type="button"
                           className="text-xs font-semibold text-brand-700 hover:underline"

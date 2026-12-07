@@ -22,6 +22,23 @@ export function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+export function formatTimeInZone(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(iso));
+}
+
+export function formatDateInZone(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone,
+  }).format(new Date(iso));
+}
+
 export function minutesToTime(minutes: number): string {
   const hours = Math.floor(minutes / 60)
     .toString()

@@ -9,6 +9,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
+import { AvailabilityPage } from "./admin/AvailabilityPage";
 import { SchedulePage } from "./admin/SchedulePage";
 import { ServicesPage } from "./admin/ServicesPage";
 import { SettingsPage } from "./admin/SettingsPage";
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: "servicios", element: <ServicesPage /> },
       { path: "equipo", element: <StaffPage /> },
       { path: "horarios", element: <SchedulePage /> },
+      { path: "disponibilidad", element: <AvailabilityPage /> },
       { path: "configuracion", element: <SettingsPage /> },
     ],
   },

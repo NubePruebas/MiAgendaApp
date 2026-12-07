@@ -7,6 +7,7 @@ const NAV_LINKS = [
   { to: "/admin/servicios", label: "Servicios" },
   { to: "/admin/equipo", label: "Equipo" },
   { to: "/admin/horarios", label: "Horarios" },
+  { to: "/admin/disponibilidad", label: "Disponibilidad" },
   { to: "/admin/configuracion", label: "Configuración" },
 ];
 

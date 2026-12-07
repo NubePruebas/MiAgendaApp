@@ -62,6 +62,10 @@ async function seedSuperAdmin(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // Las líneas de cita restringen el borrado del servicio; se limpian antes del negocio.
+  await prisma.appointmentItem.deleteMany({
+    where: { appointment: { business: { slug: DEMO_SLUG } } },
+  });
   await prisma.business.deleteMany({ where: { slug: DEMO_SLUG } });
   await seedSuperAdmin();
 
@@ -81,6 +85,15 @@ async function main(): Promise<void> {
       currency: "MXN",
       accentColor: "#a21caf",
     },
+  });
+
+  await prisma.businessHour.createMany({
+    data: [1, 2, 3, 4, 5, 6].map((weekday) => ({
+      businessId: business.id,
+      weekday,
+      openMinute: 9 * 60,
+      closeMinute: 20 * 60,
+    })),
   });
 
   await prisma.user.createMany({

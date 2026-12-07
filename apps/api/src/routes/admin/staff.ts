@@ -5,6 +5,7 @@ import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { requireOwner } from "../../auth/session";
 import { assertFound, businessIdOf, paramOf } from "./helpers";
+import { formatMinute, weekdayLabel } from "../../lib/weekdays";
 
 export const staffRouter = Router();
 
@@ -236,6 +237,21 @@ staffRouter.put("/:id/schedule", requireOwner, async (req, res) => {
 
   const rules = parse(scheduleSchema, req.body);
   assertNoOverlap(rules);
+
+  const businessHours = await prisma.businessHour.findMany({ where: { businessId, active: true } });
+  const openDays = new Map(businessHours.map((hour) => [hour.weekday, hour]));
+  for (const rule of rules) {
+    const day = openDays.get(rule.weekday);
+    if (!day) {
+      throw new HttpError(400, `El negocio está cerrado el ${weekdayLabel(rule.weekday).toLowerCase()}.`);
+    }
+    if (rule.startMinute < day.openMinute || rule.endMinute > day.closeMinute) {
+      throw new HttpError(
+        400,
+        `El turno del ${weekdayLabel(rule.weekday).toLowerCase()} debe estar dentro del horario del negocio (${formatMinute(day.openMinute)}–${formatMinute(day.closeMinute)}).`,
+      );
+    }
+  }
 
   const created = await prisma.$transaction(async (tx) => {
     await tx.scheduleRule.deleteMany({ where: { businessId, staffId: id } });

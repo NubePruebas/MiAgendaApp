@@ -8,6 +8,7 @@ import { env } from "./env";
 import { errorHandler } from "./http";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
+import { publicRouter } from "./routes/public";
 
 export function createApp() {
   const app = express();
@@ -28,6 +29,7 @@ export function createApp() {
 
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/public", publicRouter);
 
   if (env.NODE_ENV === "production") {
     const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");

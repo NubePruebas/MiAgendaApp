@@ -128,3 +128,63 @@ export type TimeOffView = {
   endAt: string;
   reason: string | null;
 };
+
+/** Horario de apertura y cierre del negocio. Días sin registro están cerrados. */
+export type BusinessHourView = {
+  weekday: number;
+  openMinute: number;
+  closeMinute: number;
+  active: boolean;
+};
+
+/** Intervalo entre horas ofrecidas al reservar. */
+export const SLOT_STEP_MINUTES = 15;
+
+export type PublicBusiness = {
+  name: string;
+  slug: string;
+  description: string | null;
+  address: string | null;
+  phone: string | null;
+  instagram: string | null;
+  logoUrl: string | null;
+  accentColor: string;
+  timezone: string;
+  currency: string;
+  businessHours: BusinessHourView[];
+};
+
+export type PublicService = {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMin: number;
+  bufferMin: number;
+  priceCents: number;
+  photoUrl: string | null;
+  category: { id: string; name: string } | null;
+  staffIds: string[];
+};
+
+export type PublicStaff = {
+  id: string;
+  name: string;
+  title: string | null;
+  bio: string | null;
+  photoUrl: string | null;
+  serviceIds: string[];
+};
+
+export type AvailabilitySlotView = {
+  startAt: string;
+  endAt: string;
+  staffIds: string[];
+};
+
+export type AvailabilityResponse = {
+  date: string;
+  timezone: string;
+  durationMin: number;
+  slotStepMin: number;
+  slots: AvailabilitySlotView[];
+};

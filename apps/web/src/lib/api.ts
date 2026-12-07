@@ -36,8 +36,8 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
   post: <T = void>(path: string, body: unknown = {}) => request<T>("POST", path, body),
-  patch: (path: string, body: unknown) => request<void>("PATCH", path, body),
-  put: (path: string, body: unknown) => request<void>("PUT", path, body),
+  patch: <T = void>(path: string, body: unknown) => request<T>("PATCH", path, body),
+  put: <T = void>(path: string, body: unknown) => request<T>("PUT", path, body),
   delete: <T = void>(path: string, body?: unknown) => request<T>("DELETE", path, body),
 };
 

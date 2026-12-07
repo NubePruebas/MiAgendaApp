@@ -63,3 +63,68 @@ export type AuthUser = {
 export type AuthSession = {
   user: AuthUser | null;
 };
+
+export type AdminBusiness = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  logoUrl: string | null;
+  accentColor: string;
+  timezone: string;
+  currency: string;
+  plan: PlanCode;
+  status: BusinessStatus;
+};
+
+export type AdminCategory = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
+  serviceCount: number;
+};
+
+export type AdminService = {
+  id: string;
+  categoryId: string | null;
+  name: string;
+  description: string | null;
+  durationMin: number;
+  bufferMin: number;
+  priceCents: number;
+  active: boolean;
+  sortOrder: number;
+  staffIds: string[];
+};
+
+export type AdminStaff = {
+  id: string;
+  name: string;
+  title: string | null;
+  bio: string | null;
+  photoUrl: string | null;
+  active: boolean;
+  sortOrder: number;
+  serviceIds: string[];
+};
+
+export type ScheduleRuleView = {
+  id: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  breakStartMinute: number | null;
+  breakEndMinute: number | null;
+};
+
+export type TimeOffView = {
+  id: string;
+  startAt: string;
+  endAt: string;
+  reason: string | null;
+};

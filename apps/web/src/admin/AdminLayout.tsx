@@ -2,7 +2,19 @@ import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../lib/auth";
 
-const SOON_LINKS = ["Servicios", "Equipo", "Horarios", "Reseñas", "Configuración"];
+const NAV_LINKS = [
+  { to: "/admin", label: "Inicio", end: true },
+  { to: "/admin/servicios", label: "Servicios" },
+  { to: "/admin/equipo", label: "Equipo" },
+  { to: "/admin/horarios", label: "Horarios" },
+  { to: "/admin/configuracion", label: "Configuración" },
+];
+
+function navClass(isActive: boolean): string {
+  return `block rounded-xl px-3 py-2 text-sm font-medium ${
+    isActive ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-50"
+  }`;
+}
 
 export function AdminLayout() {
   const { user, loading, logout } = useAuth();
@@ -10,9 +22,7 @@ export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (loading) {
-    return (
-      <div className="grid min-h-dvh place-items-center text-sm text-stone-500">Cargando tu agenda…</div>
-    );
+    return <div className="grid min-h-dvh place-items-center text-sm text-stone-500">Cargando tu agenda…</div>;
   }
   if (!user) return <Navigate to="/login" replace />;
 
@@ -59,28 +69,17 @@ export function AdminLayout() {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4">
-          <NavLink
-            to="/admin"
-            end
-            className={({ isActive }) =>
-              `block rounded-xl px-3 py-2 text-sm font-medium ${
-                isActive ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-50"
-              }`
-            }
-          >
-            Agenda
-          </NavLink>
-          {SOON_LINKS.map((label) => (
-            <span
-              key={label}
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-stone-400"
-            >
-              {label}
-              <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-                Pronto
-              </span>
-            </span>
+          {NAV_LINKS.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => navClass(isActive)}>
+              {link.label}
+            </NavLink>
           ))}
+          <span className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-stone-400">
+            Reseñas
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+              Pronto
+            </span>
+          </span>
         </nav>
 
         <div className="border-t border-stone-100 p-3">
@@ -112,11 +111,21 @@ export function AdminLayout() {
 
         {menuOpen ? (
           <div className="border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
-            <p className="text-sm font-semibold">{business?.name}</p>
-            <button
-              onClick={handleLogout}
-              className="mt-2 text-sm font-medium text-stone-600"
-            >
+            <p className="mb-2 text-sm font-semibold">{business?.name}</p>
+            <nav className="space-y-1">
+              {NAV_LINKS.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.end}
+                  className={({ isActive }) => navClass(isActive)}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+            <button onClick={handleLogout} className="mt-3 text-sm font-medium text-stone-600">
               Cerrar sesión
             </button>
           </div>

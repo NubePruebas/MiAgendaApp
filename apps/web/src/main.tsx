@@ -9,6 +9,10 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
+import { SchedulePage } from "./admin/SchedulePage";
+import { ServicesPage } from "./admin/ServicesPage";
+import { SettingsPage } from "./admin/SettingsPage";
+import { StaffPage } from "./admin/StaffPage";
 
 const router = createBrowserRouter([
   { path: "/", element: <HomePage /> },
@@ -17,7 +21,13 @@ const router = createBrowserRouter([
   {
     path: "/admin",
     element: <AdminLayout />,
-    children: [{ index: true, element: <AdminHomePage /> }],
+    children: [
+      { index: true, element: <AdminHomePage /> },
+      { path: "servicios", element: <ServicesPage /> },
+      { path: "equipo", element: <StaffPage /> },
+      { path: "horarios", element: <SchedulePage /> },
+      { path: "configuracion", element: <SettingsPage /> },
+    ],
   },
   { path: "*", element: <NotFoundPage /> },
 ]);

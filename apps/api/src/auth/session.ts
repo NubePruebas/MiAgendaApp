@@ -110,6 +110,10 @@ export async function findSessionUser(req: Request): Promise<AuthUser | null> {
 }
 
 export const requireUser: RequestHandler = async (req, res, next) => {
+  if (res.locals.user) {
+    next();
+    return;
+  }
   const user = await findSessionUser(req);
   if (!user) {
     res.status(401).json({ error: "Inicia sesión para continuar." });
@@ -121,22 +125,35 @@ export const requireUser: RequestHandler = async (req, res, next) => {
 
 /** Sesión válida y perteneciente a un negocio. */
 export const requireBusinessUser: RequestHandler = async (req, res, next) => {
-  const user = await findSessionUser(req);
+  let user = res.locals.user as AuthUser | undefined;
   if (!user) {
-    res.status(401).json({ error: "Inicia sesión para continuar." });
-    return;
+    const found = await findSessionUser(req);
+    if (!found) {
+      res.status(401).json({ error: "Inicia sesión para continuar." });
+      return;
+    }
+    user = found;
+    res.locals.user = found;
   }
   if (!user.businessId || !user.business) {
     res.status(403).json({ error: "Tu cuenta no pertenece a un negocio." });
     return;
   }
-  res.locals.user = user;
   next();
 };
 
 export const requireOwner: RequestHandler = async (req, res, next) => {
-  const user = await findSessionUser(req);
-  if (!user || !user.businessId) {
+  let user = res.locals.user as AuthUser | undefined;
+  if (!user) {
+    const found = await findSessionUser(req);
+    if (!found) {
+      res.status(401).json({ error: "Inicia sesión para continuar." });
+      return;
+    }
+    user = found;
+    res.locals.user = found;
+  }
+  if (!user.businessId) {
     res.status(401).json({ error: "Inicia sesión para continuar." });
     return;
   }
@@ -144,21 +161,24 @@ export const requireOwner: RequestHandler = async (req, res, next) => {
     res.status(403).json({ error: "Solo el dueño del negocio puede hacer esto." });
     return;
   }
-  res.locals.user = user;
   next();
 };
 
 export const requireSuperAdmin: RequestHandler = async (req, res, next) => {
-  const user = await findSessionUser(req);
+  let user = res.locals.user as AuthUser | undefined;
   if (!user) {
-    res.status(401).json({ error: "Inicia sesión para continuar." });
-    return;
+    const found = await findSessionUser(req);
+    if (!found) {
+      res.status(401).json({ error: "Inicia sesión para continuar." });
+      return;
+    }
+    user = found;
+    res.locals.user = found;
   }
   if (user.role !== "SUPER_ADMIN") {
     res.status(403).json({ error: "No tienes acceso a esta sección." });
     return;
   }
-  res.locals.user = user;
   next();
 };
 

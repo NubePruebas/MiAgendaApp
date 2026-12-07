@@ -6,6 +6,7 @@ import type { HealthResponse } from "@miagendaapp/shared";
 import { prisma } from "./db";
 import { env } from "./env";
 import { errorHandler } from "./http";
+import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 
 export function createApp() {
@@ -26,6 +27,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
+  app.use("/api/admin", adminRouter);
 
   if (env.NODE_ENV === "production") {
     const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");

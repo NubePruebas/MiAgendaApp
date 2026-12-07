@@ -8,7 +8,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 2 completada:** esquema completo, migración inicial con restricción anti doble reserva, negocio demo y autenticación con roles.
 
-Siguiente: Fase 3 (panel de administración: servicios, equipo y horarios).
+**Fase 3 completada:** panel de administración con servicios, categorías, equipo, horarios, ausencias y perfil del negocio. Todas las rutas filtran por el negocio de la sesión.
+
+Siguiente: Fase 4 (motor de disponibilidad y reserva pública).
 
 ## Tecnologías
 
@@ -53,6 +55,23 @@ El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios
 - Roles: `OWNER`, `RECEPTION`, `SUPER_ADMIN`.
 - Auto-registro de negocios en `POST /api/auth/register`.
 - Panel del negocio protegido en `/admin`; landing en `/`.
+
+## Panel de administración (Fase 3)
+
+Rutas del panel: `/admin` (inicio), `/admin/servicios`, `/admin/equipo`, `/admin/horarios` y `/admin/configuracion`.
+
+API bajo `/api/admin`, siempre acotada al negocio de la sesión:
+
+| Recurso | Endpoints |
+|---|---|
+| Negocio | `GET/PATCH /api/admin/business` |
+| Categorías | `GET/POST /api/admin/categories`, `PATCH/DELETE /api/admin/categories/:id` |
+| Servicios | `GET/POST /api/admin/services`, `PATCH/DELETE /api/admin/services/:id` |
+| Equipo | `GET/POST /api/admin/staff`, `PATCH/DELETE /api/admin/staff/:id` |
+| Horario | `GET/PUT /api/admin/staff/:id/schedule` |
+| Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
+
+El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
 
 ## Base de datos
 

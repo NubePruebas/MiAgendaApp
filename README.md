@@ -193,6 +193,14 @@ Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita 
 - Las fotos se administran en `/admin/fotos`: se pueden subir archivos PNG/JPG/WebP de hasta 2 MB o pegar enlaces, con descripción y orden. La galería aparece en la página pública.
 - `POST /api/public/appointments/:token/review` recibe `rating` (1–5) y `comment` opcional.
 
+## Uso desde el teléfono
+
+La interfaz es responsive y está optimizada para operarse desde el celular:
+
+- Barra inferior fija en móvil con Inicio, Agenda, Avisos, Equipo y Menú; el menú completo conserva el resto de secciones.
+- Agenda en tarjetas por hora en pantallas chicas (confirmar, completar, no asistió, llamar y WhatsApp) y línea de tiempo por profesional desde tablet.
+- Formularios y modales apilados, botones con altura táctil mínima y respeto por el área segura del dispositivo.
+
 ## PWA (Fase 7)
 
 - Manifest en `/manifest.webmanifest` con iconos 192, 512 y maskable, color de tema y modo `standalone`.

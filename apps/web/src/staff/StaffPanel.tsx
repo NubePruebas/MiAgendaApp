@@ -216,15 +216,17 @@ export function StaffPanel() {
         {error ? <Banner tone="error">{error}</Banner> : null}
         {notice ? <Banner tone="success">{notice}</Banner> : null}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {[
             { label: "Citas", value: String(summary.total) },
             { label: "Confirmadas", value: String(summary.confirmed) },
-            { label: "Ingresos del día", value: formatMoney(summary.revenue) },
+            { label: "Ingresos", value: formatMoney(summary.revenue) },
           ].map((card) => (
-            <div key={card.label} className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-stone-400">{card.label}</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight">{card.value}</p>
+            <div key={card.label} className="rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
+              <p className="text-[10px] font-medium uppercase leading-tight tracking-wide text-stone-400 sm:text-xs">
+                {card.label}
+              </p>
+              <p className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">{card.value}</p>
             </div>
           ))}
         </div>
@@ -319,6 +321,12 @@ export function StaffPanel() {
                       </button>
                     </>
                   ) : null}
+                  <a
+                    href={`tel:${appointment.client.phone.replace(/[^\d+]/g, "")}`}
+                    className="rounded-lg px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                  >
+                    Llamar
+                  </a>
                   <a
                     href={whatsappUrl(appointment.client.phone) ?? "#"}
                     target="_blank"

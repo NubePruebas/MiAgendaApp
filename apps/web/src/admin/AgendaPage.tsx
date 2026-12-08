@@ -163,19 +163,23 @@ export function AgendaPage() {
   const hourMarks: number[] = [];
   for (let minute = openMinute; minute < closeMinute; minute += 60) hourMarks.push(minute);
 
-  async function changeStatus(status: AppointmentStatus) {
-    if (!selected) return;
+  async function updateStatus(appointment: AdminAgendaAppointment, status: AppointmentStatus) {
     setBusy(true);
     setError(null);
     try {
-      await api.patch(`/admin/appointments/${selected.id}/status`, { status });
-      setSelected(null);
+      await api.patch(`/admin/appointments/${appointment.id}/status`, { status });
+      if (selected?.id === appointment.id) setSelected(null);
       reload();
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function changeStatus(status: AppointmentStatus) {
+    if (!selected) return;
+    await updateStatus(selected, status);
   }
 
   const isToday = agenda ? date === dateInZone(agenda.timezone) : false;
@@ -288,102 +292,126 @@ export function AgendaPage() {
           <EmptyState title="Sin profesionales" text="Agrega o activa profesionales para ver la agenda por columnas." />
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-          <div className="min-w-fit">
-            <div className="flex border-b border-stone-200 bg-stone-50/80">
-              <div className="w-14 shrink-0 border-r border-stone-200" />
-              {agenda.staff.map((member) => (
-                <div key={member.id} className="min-w-[190px] flex-1 border-r border-stone-200 px-3 py-2 last:border-r-0">
-                  <p className="text-sm font-semibold">{member.name}</p>
-                  <p className="text-[11px] text-stone-500">
-                    {member.rules.length === 0
-                      ? "Sin turno"
-                      : member.rules
-                          .map((rule) => `${formatMinutes(rule.startMinute)}–${formatMinutes(rule.endMinute)}`)
-                          .join(" · ")}
-                  </p>
-                </div>
-              ))}
-            </div>
+        <>
+          <div className="mt-4 space-y-3 md:hidden">
+            {timelineAppointments.length === 0 ? (
+              <EmptyState
+                title="No hay citas activas"
+                text="Las citas canceladas o con no-show aparecen al final del día."
+              />
+            ) : (
+              [...timelineAppointments]
+                .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+                .map((appointment) => (
+                  <MobileAppointmentCard
+                    key={appointment.id}
+                    appointment={appointment}
+                    timezone={agenda.timezone}
+                    busy={busy}
+                    onOpen={() => setSelected(appointment)}
+                    onStatus={(status) => void updateStatus(appointment, status)}
+                  />
+                ))
+            )}
+          </div>
 
-            <div className="flex">
-              <div className="relative w-14 shrink-0 border-r border-stone-200 bg-stone-50/50" style={{ height: timelineHeight }}>
-                {hourMarks.map((minute) => (
-                  <span
-                    key={minute}
-                    className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-stone-400"
-                    style={{ top: (minute - openMinute) * PX_PER_MINUTE }}
-                  >
-                    {formatMinutes(minute)}
-                  </span>
+          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white md:block">
+            <div className="min-w-fit">
+              <div className="flex border-b border-stone-200 bg-stone-50/80">
+                <div className="w-14 shrink-0 border-r border-stone-200" />
+                {agenda.staff.map((member) => (
+                  <div key={member.id} className="min-w-[190px] flex-1 border-r border-stone-200 px-3 py-2 last:border-r-0">
+                    <p className="text-sm font-semibold">{member.name}</p>
+                    <p className="text-[11px] text-stone-500">
+                      {member.rules.length === 0
+                        ? "Sin turno"
+                        : member.rules
+                            .map((rule) => `${formatMinutes(rule.startMinute)}–${formatMinutes(rule.endMinute)}`)
+                            .join(" · ")}
+                    </p>
+                  </div>
                 ))}
               </div>
 
-              {agenda.staff.map((member) => {
-                const blocks = timelineAppointments.filter((appointment) => appointment.staffId === member.id);
-                return (
-                  <div
-                    key={member.id}
-                    className="relative min-w-[190px] flex-1 border-r border-stone-100 last:border-r-0"
-                    style={{ height: timelineHeight }}
-                  >
-                    {hourMarks.map((minute) => (
-                      <div
-                        key={minute}
-                        className="absolute inset-x-0 border-t border-stone-100"
-                        style={{ top: (minute - openMinute) * PX_PER_MINUTE }}
-                      />
-                    ))}
+              <div className="flex">
+                <div className="relative w-14 shrink-0 border-r border-stone-200 bg-stone-50/50" style={{ height: timelineHeight }}>
+                  {hourMarks.map((minute) => (
+                    <span
+                      key={minute}
+                      className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-stone-400"
+                      style={{ top: (minute - openMinute) * PX_PER_MINUTE }}
+                    >
+                      {formatMinutes(minute)}
+                    </span>
+                  ))}
+                </div>
 
-                    {member.timeOffs.map((timeOff) => {
-                      const start = Math.max(minutesInZone(timeOff.startAt, agenda.timezone) - openMinute, 0);
-                      const end = Math.min(minutesInZone(timeOff.endAt, agenda.timezone) - openMinute, closeMinute - openMinute);
-                      if (end <= start) return null;
-                      return (
+                {agenda.staff.map((member) => {
+                  const blocks = timelineAppointments.filter((appointment) => appointment.staffId === member.id);
+                  return (
+                    <div
+                      key={member.id}
+                      className="relative min-w-[190px] flex-1 border-r border-stone-100 last:border-r-0"
+                      style={{ height: timelineHeight }}
+                    >
+                      {hourMarks.map((minute) => (
                         <div
-                          key={`${timeOff.startAt}-${timeOff.endAt}`}
-                          className="absolute inset-x-0 bg-stone-100/80"
-                          style={{ top: start * PX_PER_MINUTE, height: (end - start) * PX_PER_MINUTE }}
-                          title={timeOff.reason ?? "Ausencia"}
-                        >
-                          <span className="px-2 text-[10px] font-medium text-stone-400">Ausencia</span>
-                        </div>
-                      );
-                    })}
+                          key={minute}
+                          className="absolute inset-x-0 border-t border-stone-100"
+                          style={{ top: (minute - openMinute) * PX_PER_MINUTE }}
+                        />
+                      ))}
 
-                    {blocks.map((appointment) => {
-                      const start = Math.max(minutesInZone(appointment.startAt, agenda.timezone) - openMinute, 0);
-                      const end = Math.min(minutesInZone(appointment.endAt, agenda.timezone) - openMinute, closeMinute - openMinute);
-                      if (end <= start) return null;
-                      const meta = STATUS_META[appointment.status];
-                      return (
-                        <button
-                          key={appointment.id}
-                          type="button"
-                          onClick={() => setSelected(appointment)}
-                          className={`absolute inset-x-1 overflow-hidden rounded-lg border px-2 py-1 text-left text-[11px] leading-tight shadow-sm transition ${meta.block}`}
-                          style={{
-                            top: start * PX_PER_MINUTE + 1,
-                            height: Math.max((end - start) * PX_PER_MINUTE - 2, 26),
-                          }}
-                        >
-                          <span className="flex items-center gap-1 font-semibold">
-                            <span className={`size-1.5 rounded-full ${meta.dot}`} />
-                            {formatTimeInZone(appointment.startAt, agenda.timezone)}
-                          </span>
-                          <span className="mt-0.5 block truncate font-medium text-stone-800">{appointment.client.name}</span>
-                          <span className="hidden truncate text-stone-500 sm:block">
-                            {appointment.items.map((item) => item.serviceName).join(", ")}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
+                      {member.timeOffs.map((timeOff) => {
+                        const start = Math.max(minutesInZone(timeOff.startAt, agenda.timezone) - openMinute, 0);
+                        const end = Math.min(minutesInZone(timeOff.endAt, agenda.timezone) - openMinute, closeMinute - openMinute);
+                        if (end <= start) return null;
+                        return (
+                          <div
+                            key={`${timeOff.startAt}-${timeOff.endAt}`}
+                            className="absolute inset-x-0 bg-stone-100/80"
+                            style={{ top: start * PX_PER_MINUTE, height: (end - start) * PX_PER_MINUTE }}
+                            title={timeOff.reason ?? "Ausencia"}
+                          >
+                            <span className="px-2 text-[10px] font-medium text-stone-400">Ausencia</span>
+                          </div>
+                        );
+                      })}
+
+                      {blocks.map((appointment) => {
+                        const start = Math.max(minutesInZone(appointment.startAt, agenda.timezone) - openMinute, 0);
+                        const end = Math.min(minutesInZone(appointment.endAt, agenda.timezone) - openMinute, closeMinute - openMinute);
+                        if (end <= start) return null;
+                        const meta = STATUS_META[appointment.status];
+                        return (
+                          <button
+                            key={appointment.id}
+                            type="button"
+                            onClick={() => setSelected(appointment)}
+                            className={`absolute inset-x-1 overflow-hidden rounded-lg border px-2 py-1 text-left text-[11px] leading-tight shadow-sm transition ${meta.block}`}
+                            style={{
+                              top: start * PX_PER_MINUTE + 1,
+                              height: Math.max((end - start) * PX_PER_MINUTE - 2, 26),
+                            }}
+                          >
+                            <span className="flex items-center gap-1 font-semibold">
+                              <span className={`size-1.5 rounded-full ${meta.dot}`} />
+                              {formatTimeInZone(appointment.startAt, agenda.timezone)}
+                            </span>
+                            <span className="mt-0.5 block truncate font-medium text-stone-800">{appointment.client.name}</span>
+                            <span className="hidden truncate text-stone-500 sm:block">
+                              {appointment.items.map((item) => item.serviceName).join(", ")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {agenda && (counts.CANCELLED > 0 || counts.NO_SHOW > 0) ? (
@@ -424,6 +452,112 @@ function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+}
+
+function MobileAppointmentCard({
+  appointment,
+  timezone,
+  busy,
+  onOpen,
+  onStatus,
+}: {
+  appointment: AdminAgendaAppointment;
+  timezone: string;
+  busy: boolean;
+  onOpen: () => void;
+  onStatus: (status: AppointmentStatus) => void;
+}) {
+  const meta = STATUS_META[appointment.status];
+  const phoneDigits = appointment.client.phone.replace(/\D/g, "");
+  const callHref = phoneDigits ? `tel:${appointment.client.phone.replace(/[^\d+]/g, "")}` : null;
+
+  return (
+    <article className="rounded-2xl border border-stone-200 bg-white p-4">
+      <button type="button" onClick={onOpen} className="flex w-full items-start gap-3 text-left">
+        <span className="shrink-0 rounded-xl bg-stone-100 px-3 py-2 text-center">
+          <span className="block text-sm font-semibold tabular-nums text-stone-800">
+            {formatTimeInZone(appointment.startAt, timezone)}
+          </span>
+          <span className="block text-[11px] tabular-nums text-stone-500">
+            {formatTimeInZone(appointment.endAt, timezone)}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-stone-900">{appointment.client.name}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${meta.badge}`}>
+              {meta.label}
+            </span>
+          </span>
+          <span className="mt-1 block truncate text-sm text-stone-500">{appointment.client.phone}</span>
+          <span className="mt-0.5 block text-sm text-stone-600">
+            {appointment.staffName} · {appointment.items.map((item) => item.serviceName).join(", ")}
+          </span>
+          <span className="mt-1 block text-xs font-medium text-stone-500">
+            {formatMoney(appointmentTotal(appointment))}
+          </span>
+        </span>
+      </button>
+
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3">
+        {appointment.status === "PENDING" ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onStatus("CONFIRMED")}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-3 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            Confirmar
+          </button>
+        ) : null}
+        {appointment.status === "CONFIRMED" ? (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onStatus("COMPLETED")}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              Completar
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onStatus("NO_SHOW")}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-3 text-sm font-semibold text-stone-700 disabled:opacity-60"
+            >
+              No asistió
+            </button>
+          </>
+        ) : null}
+        {callHref ? (
+          <a
+            href={callHref}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-3 text-sm font-semibold text-stone-700"
+          >
+            Llamar
+          </a>
+        ) : null}
+        {phoneDigits ? (
+          <a
+            href={`https://wa.me/${phoneDigits}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 px-3 text-sm font-semibold text-emerald-700"
+          >
+            WhatsApp
+          </a>
+        ) : null}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-semibold text-stone-500 hover:bg-stone-50"
+        >
+          Ver detalle
+        </button>
+      </div>
+    </article>
+  );
 }
 
 function AppointmentList({
@@ -529,16 +663,26 @@ function AppointmentDetail({
           <p className="font-semibold">{appointment.client.name}</p>
           <p className="mt-0.5 text-stone-600">{appointment.client.phone}</p>
           {appointment.client.email ? <p className="text-stone-500">{appointment.client.email}</p> : null}
-          {whatsappDigits ? (
-            <a
-              href={`https://wa.me/${whatsappDigits}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline"
-            >
-              Escribir por WhatsApp →
-            </a>
-          ) : null}
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {whatsappDigits ? (
+              <a
+                href={`tel:${appointment.client.phone.replace(/[^\d+]/g, "")}`}
+                className="text-xs font-semibold text-stone-700 hover:underline"
+              >
+                Llamar →
+              </a>
+            ) : null}
+            {whatsappDigits ? (
+              <a
+                href={`https://wa.me/${whatsappDigits}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-semibold text-emerald-700 hover:underline"
+              >
+                Escribir por WhatsApp →
+              </a>
+            ) : null}
+          </div>
         </div>
 
         <div>

@@ -15,6 +15,38 @@ const NAV_LINKS = [
   { to: "/admin/configuracion", label: "Configuración" },
 ];
 
+const MOBILE_LINKS = [
+  { to: "/admin", label: "Inicio", end: true, icon: "home" as const },
+  { to: "/admin/agenda", label: "Agenda", end: false, icon: "calendar" as const },
+  { to: "/admin/recordatorios", label: "Avisos", end: false, icon: "bell" as const },
+  { to: "/admin/equipo", label: "Equipo", end: false, icon: "users" as const },
+];
+
+function MobileIcon({ name }: { name: "home" | "calendar" | "bell" | "users" | "menu" }) {
+  const paths: Record<typeof name, string> = {
+    home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5",
+    calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+    bell: "M6 9a6 6 0 1 1 12 0c0 4 2 5 2 5H4s2-1 2-5M10 20h4",
+    users: "M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11",
+    menu: "M4 7h16M4 12h16M4 17h16",
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
 function navClass(isActive: boolean): string {
   return `block rounded-xl px-3 py-2 text-sm font-medium ${
     isActive ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-50"
@@ -139,10 +171,44 @@ export function AdminLayout() {
           </div>
         ) : null}
 
-        <main className="flex-1 bg-stone-50 px-4 py-6 sm:px-8 sm:py-10">
+        <main className="flex-1 bg-stone-50 px-4 py-6 pb-24 sm:px-8 sm:py-10 lg:pb-10">
           <Outlet />
         </main>
       </div>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Navegación principal"
+      >
+        <div className="mx-auto flex max-w-lg items-stretch justify-around px-1">
+          {MOBILE_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium ${
+                  isActive ? "text-brand-700" : "text-stone-500"
+                }`
+              }
+            >
+              <MobileIcon name={link.icon} />
+              <span>{link.label}</span>
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-stone-500"
+          >
+            <MobileIcon name="menu" />
+            <span>Menú</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

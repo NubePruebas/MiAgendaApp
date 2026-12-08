@@ -49,6 +49,15 @@ Hay **cinco superficies**:
 
 **Importante:** los profesionales pueden tener un **usuario propio** ligado a su registro de equipo. El dueño decide quién tiene acceso desde **Equipo → Acceso**. Si un profesional no tiene acceso, sigue existiendo como registro administrado por el negocio, pero no puede entrar a `/staff`.
 
+### Uso desde el teléfono
+
+Toda la app es responsive y está pensada para operarse desde el celular:
+
+- La **navegación principal** del panel vive en una barra inferior fija: Inicio, Agenda, Avisos, Equipo y Menú. El menú completo abre el resto de secciones.
+- La **agenda** muestra tarjetas por hora en pantallas chicas (confirmar, completar, no asistió, llamar y WhatsApp) y la línea de tiempo por profesional en tablet o escritorio.
+- Formularios, modales y botones se adaptan a una columna y a tamaño táctil.
+- En producción la app se puede **instalar en la pantalla de inicio** como PWA.
+
 ---
 
 ## 3. Guía del cliente: reservar una cita
@@ -223,7 +232,8 @@ Es un **simulador** de la reserva pública con los datos reales. Sirve para comp
 
 ![Agenda](./capturas/21-admin-agenda.jpeg)
 
-- Una columna por profesional y línea de tiempo del día.
+- Una columna por profesional y línea de tiempo del día en tablet y escritorio.
+- **En teléfono** la agenda cambia a una lista de tarjetas ordenadas por hora, con botones táctiles para confirmar, completar, no asistió, llamar y escribir por WhatsApp.
 - Navegación por fecha, botón **Hoy**, filtro por profesional y contadores por estado.
 - Clic en una cita para ver el detalle.
 - Acciones: **confirmar**, **completar**, **cancelar**, **no asistió** y **reprogramar**.
@@ -376,7 +386,6 @@ Ordenados por impacto real en un negocio pequeño:
 - **Bloqueos y feriados del negocio.** Hoy se cubren con ausencias por profesional; cerrar todo por un día festivo debería ser un solo clic.
 - **Confirmación por correo o SMS.** El correo ya se captura; hoy no se usa para avisar.
 - **Estados vacíos y mensajes más accionables** (por ejemplo, “no hay huecos porque Paola no tiene turno el sábado”).
-- **Vista móvil de la agenda.** El panel está pensado para escritorio; recepción suele trabajar desde tablet o teléfono.
 - **Política de cancelación configurable.** Hoy son 24 h fijas.
 - **Duplicar servicio.** Crear variantes (corte niño, corte dama) es hoy captura manual repetida.
 - **PWA con aviso de actualización.** El service worker cachea el shell; conviene avisar cuando hay versión nueva.

@@ -36,13 +36,18 @@ export function AdminLayout() {
   }
 
   if (user.role === "SUPER_ADMIN") {
+    return <Navigate to="/super-admin" replace />;
+  }
+
+  if (user.business?.status === "SUSPENDED") {
     return (
       <main className="grid min-h-dvh place-items-center px-6">
-        <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-700">Super-admin</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Hola, {user.name}</h1>
-          <p className="mt-2 text-sm text-stone-600">
-            El panel de plataforma (negocios, planes y suspensiones) llega en una fase posterior.
+        <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm font-semibold uppercase tracking-widest text-rose-600">Negocio suspendido</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">{user.business.name}</h1>
+          <p className="mt-3 text-sm text-stone-600">
+            Tu página pública y el panel están pausados. Escribe a soporte de MiAgendaApp para revisar tu cuenta y
+            reactivarla.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link to="/" className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold">

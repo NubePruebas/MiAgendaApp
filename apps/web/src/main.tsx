@@ -10,6 +10,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { PublicAppointmentPage } from "./pages/PublicAppointmentPage";
 import { PublicBookingPage } from "./pages/PublicBookingPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { SuperAdminPage } from "./superadmin/SuperAdminPage";
 import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
 import { AgendaPage } from "./admin/AgendaPage";
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
   { path: "/registro", element: <RegisterPage /> },
   { path: "/b/:slug", element: <PublicBookingPage /> },
   { path: "/cita/:token", element: <PublicAppointmentPage /> },
+  { path: "/super-admin", element: <SuperAdminPage /> },
   {
     path: "/admin",
     element: <AdminLayout />,

@@ -18,7 +18,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 7 completada:** reseñas de clientes con moderación, galería de fotos del negocio y PWA instalable.
 
-Siguiente: Fase 8 (panel de super-admin para activar, suspender y asignar planes).
+**Fase 8 completada:** panel de plataforma para super-admin con activación, suspensión y asignación de planes.
+
+La v1 queda completa. Próximos pasos posibles: recordatorios automáticos y pagos en línea.
 
 ## Tecnologías
 
@@ -63,6 +65,7 @@ El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios
 - Roles: `OWNER`, `RECEPTION`, `SUPER_ADMIN`.
 - Auto-registro de negocios en `POST /api/auth/register`.
 - Panel del negocio protegido en `/admin`; landing en `/`.
+- Panel de plataforma en `/super-admin`, solo para `SUPER_ADMIN`.
 
 ## Panel de administración (Fase 3)
 
@@ -137,6 +140,22 @@ Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita 
 - Service worker en `/sw.js`: cachea el shell y recursos estáticos, deja la API siempre en red y responde la navegación desde caché si no hay conexión.
 - El service worker se registra solo en producción (`vite build` + `npm start`).
 - Cuando el navegador lo permite, aparece un botón flotante para instalar la app; se puede descartar.
+
+## Super-admin (Fase 8)
+
+El panel de plataforma vive en `/super-admin` y solo es accesible con el rol `SUPER_ADMIN`.
+
+- Resumen de negocios: total, activos, suspendidos y en plan Pro.
+- Búsqueda por nombre, slug o dueño y filtro por estado.
+- Cada negocio muestra dueño, contacto, fecha de alta y conteos de equipo, servicios y citas.
+- Cambio de plan `FREE`/`PRO` y suspensión/reactivación con confirmación.
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /api/super-admin/businesses` | Lista de negocios con resumen y conteos |
+| `PATCH /api/super-admin/businesses/:id` | Cambia `status` (`ACTIVE`/`SUSPENDED`) y/o `plan` (`FREE`/`PRO`) |
+
+Suspender un negocio bloquea su página pública (responde 404) y el panel de su equipo (responde 403 con aviso de suspensión). El dueño sigue pudiendo iniciar sesión para ver el estado de su cuenta, pero no operar la agenda. El super-admin inicia sesión en `/login` y se le redirige automáticamente a `/super-admin`.
 
 ## Base de datos
 

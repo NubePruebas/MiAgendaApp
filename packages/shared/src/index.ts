@@ -278,6 +278,36 @@ export type AdminPhoto = {
   createdAt: string;
 };
 
+export type SuperAdminOwner = {
+  name: string;
+  email: string;
+};
+
+export type SuperAdminBusiness = {
+  id: string;
+  name: string;
+  slug: string;
+  status: BusinessStatus;
+  plan: PlanCode;
+  createdAt: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  owner: SuperAdminOwner | null;
+  counts: { staff: number; services: number; appointments: number };
+};
+
+export type SuperAdminSummary = {
+  total: number;
+  active: number;
+  suspended: number;
+  pro: number;
+};
+
+export type SuperAdminBusinessesResponse = {
+  summary: SuperAdminSummary;
+  businesses: SuperAdminBusiness[];
+};
+
 export type AdminAppointmentSummary = {
   id: string;
   status: AppointmentStatus;

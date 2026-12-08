@@ -139,6 +139,10 @@ export const requireBusinessUser: RequestHandler = async (req, res, next) => {
     res.status(403).json({ error: "Tu cuenta no pertenece a un negocio." });
     return;
   }
+  if (user.business.status === "SUSPENDED") {
+    res.status(403).json({ error: "Tu negocio está suspendido. Contacta a soporte para reactivarlo." });
+    return;
+  }
   next();
 };
 

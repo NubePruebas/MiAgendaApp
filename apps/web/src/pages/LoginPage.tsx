@@ -11,15 +11,17 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (!loading && user) return <Navigate to="/admin" replace />;
+  if (!loading && user) {
+    return <Navigate to={user.role === "SUPER_ADMIN" ? "/super-admin" : "/admin"} replace />;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate("/admin", { replace: true });
+      const logged = await login(email, password);
+      navigate(logged.role === "SUPER_ADMIN" ? "/super-admin" : "/admin", { replace: true });
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {

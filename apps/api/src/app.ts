@@ -10,6 +10,7 @@ import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { publicRouter } from "./routes/public";
 import { publicAppointmentsRouter } from "./routes/public/appointments";
+import { superAdminRouter } from "./routes/super-admin";
 
 export function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ export function createApp() {
 
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/super-admin", superAdminRouter);
   app.use("/api/public", publicRouter);
   app.use("/api/public", publicAppointmentsRouter);
 

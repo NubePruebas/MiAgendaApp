@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import type { PublicAppointment } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
+import { Stars } from "../components/Stars";
 
 const STATUS_LABEL: Record<PublicAppointment["status"], string> = {
   PENDING: "Pendiente de confirmación",
@@ -19,6 +20,9 @@ export function PublicAppointmentPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [sendingReview, setSendingReview] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -43,6 +47,24 @@ export function PublicAppointmentPage() {
       setError(errorMessage(caught));
     } finally {
       setCancelling(false);
+    }
+  }
+
+  async function submitReview() {
+    if (reviewRating < 1) return;
+    setSendingReview(true);
+    setError(null);
+    try {
+      setAppointment(
+        await api.post<PublicAppointment>(`/public/appointments/${token}/review`, {
+          rating: reviewRating,
+          comment: reviewComment.trim() || null,
+        }),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSendingReview(false);
     }
   }
 
@@ -151,6 +173,71 @@ export function PublicAppointmentPage() {
             <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-xs text-stone-500">
               Nota: {appointment.client.notes}
             </p>
+          ) : null}
+
+          {appointment.canReview ? (
+            <div className="mt-5 rounded-2xl border border-stone-200 p-4">
+              <h2 className="text-sm font-semibold text-stone-700">¿Cómo te fue en tu cita?</h2>
+              <p className="mt-0.5 text-xs text-stone-500">
+                Tu opinión ayuda a otros clientes. El negocio la revisará antes de publicarla.
+              </p>
+              <div className="mt-3 flex items-center gap-1" role="radiogroup" aria-label="Calificación">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={reviewRating === value}
+                    aria-label={`${value} de 5 estrellas`}
+                    onClick={() => setReviewRating(value)}
+                    className="rounded-md p-0.5 transition hover:scale-110"
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      width={28}
+                      height={28}
+                      fill="currentColor"
+                      className={value <= reviewRating ? "text-amber-400" : "text-stone-200"}
+                      aria-hidden="true"
+                    >
+                      <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                maxLength={600}
+                value={reviewComment}
+                onChange={(event) => setReviewComment(event.target.value)}
+                placeholder="Cuéntanos qué te gustó (opcional)"
+                className="mt-3 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-200"
+              />
+              <button
+                type="button"
+                onClick={submitReview}
+                disabled={reviewRating < 1 || sendingReview}
+                className="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                style={{ backgroundColor: accent }}
+              >
+                {sendingReview ? "Enviando…" : "Enviar reseña"}
+              </button>
+            </div>
+          ) : appointment.review ? (
+            <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <div className="flex items-center gap-2">
+                <Stars value={appointment.review.rating} size={16} />
+                <span className="text-sm font-semibold text-emerald-900">Gracias por tu reseña</span>
+              </div>
+              {appointment.review.comment ? (
+                <p className="mt-1.5 text-sm text-emerald-900">“{appointment.review.comment}”</p>
+              ) : null}
+              <p className="mt-1.5 text-xs text-emerald-700">
+                {appointment.review.approved
+                  ? "Ya está publicada en la página del negocio."
+                  : "Está pendiente de revisión por el negocio."}
+              </p>
+            </div>
           ) : null}
 
           {error ? (

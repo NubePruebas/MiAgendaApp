@@ -4,11 +4,13 @@ import type {
   AvailabilityResponse,
   PublicAppointment,
   PublicBusiness,
+  PublicReviewsResponse,
   PublicService,
   PublicStaff,
 } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
+import { Stars } from "../components/Stars";
 
 function dateInZone(timezone: string, offsetDays: number): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -31,6 +33,7 @@ export function PublicBookingPage() {
   const [business, setBusiness] = useState<PublicBusiness | null>(null);
   const [services, setServices] = useState<PublicService[]>([]);
   const [staff, setStaff] = useState<PublicStaff[]>([]);
+  const [reviews, setReviews] = useState<PublicReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,14 +51,16 @@ export function PublicBookingPage() {
   useEffect(() => {
     async function load() {
       try {
-        const [nextBusiness, nextServices, nextStaff] = await Promise.all([
+        const [nextBusiness, nextServices, nextStaff, nextReviews] = await Promise.all([
           api.get<PublicBusiness>(`/public/b/${slug}`),
           api.get<PublicService[]>(`/public/b/${slug}/services`),
           api.get<PublicStaff[]>(`/public/b/${slug}/staff`),
+          api.get<PublicReviewsResponse>(`/public/b/${slug}/reviews`),
         ]);
         setBusiness(nextBusiness);
         setServices(nextServices);
         setStaff(nextStaff);
+        setReviews(nextReviews);
         setDate(dateInZone(nextBusiness.timezone, 1));
       } catch (caught) {
         setError(errorMessage(caught));
@@ -535,6 +540,74 @@ export function PublicBookingPage() {
             {business.instagram ? <p className="mt-1 text-xs text-stone-500">📷 {business.instagram}</p> : null}
           </aside>
         </div>
+
+        {(business.photos.length > 0 || reviews) && (
+          <div className="mt-10 space-y-8">
+            {business.photos.length > 0 ? (
+              <section>
+                <h2 className="text-lg font-semibold tracking-tight">Conoce el lugar</h2>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {business.photos.map((photo) => (
+                    <figure key={photo.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                      <img
+                        src={photo.url}
+                        alt={photo.caption ?? `Foto de ${business.name}`}
+                        className="h-36 w-full object-cover sm:h-44"
+                        loading="lazy"
+                      />
+                      {photo.caption ? (
+                        <figcaption className="px-3 py-2 text-xs text-stone-500">{photo.caption}</figcaption>
+                      ) : null}
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {reviews ? (
+              <section>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold tracking-tight">Opiniones</h2>
+                  {reviews.count > 0 ? (
+                    <div className="flex items-center gap-2 text-sm">
+                      <Stars value={reviews.average ?? 0} size={17} />
+                      <span className="font-semibold">{reviews.average}</span>
+                      <span className="text-stone-500">({reviews.count})</span>
+                    </div>
+                  ) : null}
+                </div>
+
+                {reviews.count === 0 ? (
+                  <p className="mt-3 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-8 text-center text-sm text-stone-500">
+                    Todavía no hay reseñas publicadas. ¡Sé la primera persona en opinar!
+                  </p>
+                ) : (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {reviews.reviews.map((review) => (
+                      <article key={review.id} className="rounded-2xl border border-stone-200 bg-white p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <Stars value={review.rating} size={15} />
+                          <span className="text-xs text-stone-400">
+                            {new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric" }).format(
+                              new Date(review.createdAt),
+                            )}
+                          </span>
+                        </div>
+                        {review.comment ? (
+                          <p className="mt-2 text-sm leading-relaxed text-stone-700">“{review.comment}”</p>
+                        ) : null}
+                        <p className="mt-2 text-xs text-stone-500">
+                          {review.clientName} · {review.services.join(", ")}
+                        </p>
+                        <p className="text-xs text-stone-400">Atendida por {review.staffName}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ) : null}
+          </div>
+        )}
       </main>
     </div>
   );

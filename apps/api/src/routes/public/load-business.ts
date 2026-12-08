@@ -38,6 +38,10 @@ export async function loadBusiness(slug: string) {
       status: true,
       autoConfirmAppointments: true,
       businessHours: { orderBy: { weekday: "asc" } },
+      photos: {
+        select: { id: true, url: true, caption: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      },
     },
   });
 

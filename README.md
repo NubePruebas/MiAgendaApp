@@ -16,7 +16,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 6 completada:** agenda visual por profesional, cambios de estado operativos y reprogramación de citas.
 
-Siguiente: Fase 7 (reseñas, fotos y PWA).
+**Fase 7 completada:** reseñas de clientes con moderación, galería de fotos del negocio y PWA instalable.
+
+Siguiente: Fase 8 (panel de super-admin para activar, suspender y asignar planes).
 
 ## Tecnologías
 
@@ -64,7 +66,7 @@ El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios
 
 ## Panel de administración (Fase 3)
 
-Rutas del panel: `/admin` (inicio), `/admin/agenda`, `/admin/servicios`, `/admin/equipo`, `/admin/horarios`, `/admin/disponibilidad` y `/admin/configuracion`.
+Rutas del panel: `/admin` (inicio), `/admin/agenda`, `/admin/servicios`, `/admin/equipo`, `/admin/horarios`, `/admin/disponibilidad`, `/admin/resenas`, `/admin/fotos` y `/admin/configuracion`.
 
 API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 
@@ -79,6 +81,8 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
 | Citas | `GET /api/admin/appointments/pending`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
 | Agenda | `GET /api/admin/agenda?date=YYYY-MM-DD&staffId=…`, `GET /api/admin/agenda/availability?date=…&appointmentId=…` |
+| Reseñas | `GET /api/admin/reviews`, `PATCH/DELETE /api/admin/reviews/:id` |
+| Fotos | `GET/POST /api/admin/photos`, `PATCH/DELETE /api/admin/photos/:id` |
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
 
@@ -94,6 +98,7 @@ El negocio define su horario de apertura y cierre por día; cada profesional tie
 | `GET /api/public/b/:slug/services` | Catálogo activo |
 | `GET /api/public/b/:slug/staff?serviceIds=…` | Profesionales que pueden realizar esos servicios |
 | `GET /api/public/b/:slug/availability?serviceIds=…&date=YYYY-MM-DD&staffId=…` | Huecos disponibles (15 min) |
+| `GET /api/public/b/:slug/reviews` | Reseñas publicadas, promedio y total |
 
 Las horas se calculan en la zona horaria del negocio. La vista previa está en `/admin/disponibilidad`.
 
@@ -117,6 +122,21 @@ La página pública vive en `/b/:slug`. El cliente elige servicios, profesional 
 | `POST /api/public/appointments/:token/cancel` | Cancela hasta 24 h antes |
 
 Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita solapes. La cita guarda una foto de los servicios, precios y duración. Si el negocio o algún servicio requieren aprobación, queda `PENDING` y bloquea el horario hasta que el dueño responda. La pantalla de la cita incluye un botón de WhatsApp con mensaje prellenado.
+
+## Reseñas y fotos (Fase 7)
+
+- Solo se puede reseñar una cita con estado `COMPLETED` y una sola vez por cita.
+- Las reseñas nuevas quedan pendientes; el dueño las publica u oculta desde `/admin/resenas` (también puede eliminarlas).
+- La página pública muestra promedio, total y hasta 30 reseñas publicadas, con nombre abreviado del cliente.
+- Las fotos se administran en `/admin/fotos` como enlaces a imágenes, con descripción y orden. La galería aparece en la página pública.
+- `POST /api/public/appointments/:token/review` recibe `rating` (1–5) y `comment` opcional.
+
+## PWA (Fase 7)
+
+- Manifest en `/manifest.webmanifest` con iconos 192, 512 y maskable, color de tema y modo `standalone`.
+- Service worker en `/sw.js`: cachea el shell y recursos estáticos, deja la API siempre en red y responde la navegación desde caché si no hay conexión.
+- El service worker se registra solo en producción (`vite build` + `npm start`).
+- Cuando el navegador lo permite, aparece un botón flotante para instalar la app; se puede descartar.
 
 ## Base de datos
 

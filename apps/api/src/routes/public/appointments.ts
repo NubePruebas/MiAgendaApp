@@ -56,6 +56,7 @@ export async function publicAppointmentView(token: string): Promise<PublicAppoin
         orderBy: { sortOrder: "asc" },
         select: { serviceId: true, serviceName: true, durationMin: true, priceCents: true },
       },
+      review: { select: { rating: true, comment: true, approved: true, createdAt: true } },
     },
   });
 
@@ -65,6 +66,7 @@ export async function publicAppointmentView(token: string): Promise<PublicAppoin
   const finished =
     appointment.status === "CANCELLED" || appointment.status === "COMPLETED" || appointment.status === "NO_SHOW";
   const canCancel = !finished && Date.now() <= cancelDeadline.getTime();
+  const canReview = appointment.status === "COMPLETED" && !appointment.review;
 
   return {
     token: appointment.cancelToken,
@@ -97,6 +99,15 @@ export async function publicAppointmentView(token: string): Promise<PublicAppoin
     })),
     canCancel,
     cancelDeadline: cancelDeadline.toISOString(),
+    canReview,
+    review: appointment.review
+      ? {
+          rating: appointment.review.rating,
+          comment: appointment.review.comment,
+          approved: appointment.review.approved,
+          createdAt: appointment.review.createdAt.toISOString(),
+        }
+      : null,
   };
 }
 
@@ -226,4 +237,52 @@ publicAppointmentsRouter.post("/appointments/:token/cancel", async (req, res) =>
   });
 
   res.json(await publicAppointmentView(token));
+});
+
+const reviewSchema = z.object({
+  rating: z.number().int().min(1, "Elige de 1 a 5 estrellas.").max(5, "Elige de 1 a 5 estrellas."),
+  comment: z.string().trim().max(600, "La reseña es demasiado larga.").nullable().optional(),
+});
+
+publicAppointmentsRouter.post("/appointments/:token/review", async (req, res) => {
+  const token = paramOf(req, "token");
+  const input = parse(reviewSchema, req.body);
+
+  const appointment = await prisma.appointment.findUnique({
+    where: { cancelToken: token },
+    select: {
+      id: true,
+      status: true,
+      businessId: true,
+      clientId: true,
+      review: { select: { id: true } },
+    },
+  });
+  if (!appointment) throw new HttpError(404, "No encontramos esa cita.");
+  if (appointment.status !== "COMPLETED") {
+    throw new HttpError(400, "Solo puedes dejar reseña cuando la cita esté completada.");
+  }
+  if (appointment.review) {
+    throw new HttpError(409, "Ya dejaste una reseña para esta cita.");
+  }
+
+  try {
+    await prisma.review.create({
+      data: {
+        businessId: appointment.businessId,
+        appointmentId: appointment.id,
+        clientId: appointment.clientId,
+        rating: input.rating,
+        comment: input.comment || null,
+        approved: false,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new HttpError(409, "Ya dejaste una reseña para esta cita.");
+    }
+    throw error;
+  }
+
+  res.status(201).json(await publicAppointmentView(token));
 });

@@ -9,6 +9,8 @@ const NAV_LINKS = [
   { to: "/admin/equipo", label: "Equipo" },
   { to: "/admin/horarios", label: "Horarios" },
   { to: "/admin/disponibilidad", label: "Disponibilidad" },
+  { to: "/admin/resenas", label: "Reseñas" },
+  { to: "/admin/fotos", label: "Fotos" },
   { to: "/admin/configuracion", label: "Configuración" },
 ];
 
@@ -76,12 +78,6 @@ export function AdminLayout() {
               {link.label}
             </NavLink>
           ))}
-          <span className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-stone-400">
-            Reseñas
-            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-              Pronto
-            </span>
-          </span>
         </nav>
 
         <div className="border-t border-stone-100 p-3">

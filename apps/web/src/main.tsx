@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import "./index.css";
 import { AuthProvider } from "./lib/auth";
+import { InstallPrompt } from "./components/InstallPrompt";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -13,6 +14,8 @@ import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
 import { AgendaPage } from "./admin/AgendaPage";
 import { AvailabilityPage } from "./admin/AvailabilityPage";
+import { PhotosPage } from "./admin/PhotosPage";
+import { ReviewsPage } from "./admin/ReviewsPage";
 import { SchedulePage } from "./admin/SchedulePage";
 import { ServicesPage } from "./admin/ServicesPage";
 import { SettingsPage } from "./admin/SettingsPage";
@@ -34,6 +37,8 @@ const router = createBrowserRouter([
       { path: "equipo", element: <StaffPage /> },
       { path: "horarios", element: <SchedulePage /> },
       { path: "disponibilidad", element: <AvailabilityPage /> },
+      { path: "resenas", element: <ReviewsPage /> },
+      { path: "fotos", element: <PhotosPage /> },
       { path: "configuracion", element: <SettingsPage /> },
     ],
   },
@@ -44,6 +49,13 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
       <RouterProvider router={router} />
+      <InstallPrompt />
     </AuthProvider>
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js");
+  });
+}

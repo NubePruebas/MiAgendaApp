@@ -3,6 +3,8 @@ import { z } from "zod";
 import type {
   AvailabilityResponse,
   PublicBusiness,
+  PublicReview,
+  PublicReviewsResponse,
   PublicService,
   PublicStaff,
 } from "@miagendaapp/shared";
@@ -31,6 +33,56 @@ publicRouter.get("/b/:slug", async (req, res) => {
     timezone: business.timezone,
     currency: business.currency,
     businessHours: toPublicHours(business.businessHours),
+    photos: business.photos,
+  };
+  res.json(body);
+});
+
+function publicClientName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Cliente";
+  if (parts.length === 1) return parts[0]!;
+  return `${parts[0]} ${parts[1]![0]?.toUpperCase() ?? ""}.`;
+}
+
+publicRouter.get("/b/:slug/reviews", async (req, res) => {
+  const slug = paramOf(req, "slug");
+  const business = await loadBusiness(slug);
+
+  const [reviews, aggregate] = await Promise.all([
+    prisma.review.findMany({
+      where: { businessId: business.id, approved: true },
+      include: {
+        client: { select: { name: true } },
+        appointment: {
+          select: {
+            staff: { select: { name: true } },
+            items: { orderBy: { sortOrder: "asc" }, select: { serviceName: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    }),
+    prisma.review.aggregate({
+      where: { businessId: business.id, approved: true },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const body: PublicReviewsResponse = {
+    average: aggregate._avg.rating === null ? null : Math.round(aggregate._avg.rating * 10) / 10,
+    count: aggregate._count._all,
+    reviews: reviews.map((review): PublicReview => ({
+      id: review.id,
+      rating: review.rating,
+      comment: review.comment,
+      clientName: publicClientName(review.client.name),
+      staffName: review.appointment.staff.name,
+      services: review.appointment.items.map((item) => item.serviceName),
+      createdAt: review.createdAt.toISOString(),
+    })),
   };
   res.json(body);
 });

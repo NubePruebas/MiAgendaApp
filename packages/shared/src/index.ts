@@ -145,6 +145,12 @@ export type BusinessHourView = {
 /** Intervalo entre horas ofrecidas al reservar. */
 export const SLOT_STEP_MINUTES = 15;
 
+export type PublicBusinessPhoto = {
+  id: string;
+  url: string;
+  caption: string | null;
+};
+
 export type PublicBusiness = {
   name: string;
   slug: string;
@@ -157,6 +163,7 @@ export type PublicBusiness = {
   timezone: string;
   currency: string;
   businessHours: BusinessHourView[];
+  photos: PublicBusinessPhoto[];
 };
 
 export type PublicService = {
@@ -223,6 +230,52 @@ export type PublicAppointment = {
   services: PublicAppointmentService[];
   canCancel: boolean;
   cancelDeadline: string;
+  canReview: boolean;
+  review: PublicAppointmentReview | null;
+};
+
+export type PublicAppointmentReview = {
+  rating: number;
+  comment: string | null;
+  approved: boolean;
+  createdAt: string;
+};
+
+export type PublicReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  clientName: string;
+  staffName: string | null;
+  services: string[];
+  createdAt: string;
+};
+
+export type PublicReviewsResponse = {
+  average: number | null;
+  count: number;
+  reviews: PublicReview[];
+};
+
+export type AdminReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  approved: boolean;
+  createdAt: string;
+  clientName: string;
+  clientPhone: string;
+  staffName: string;
+  appointmentStartAt: string;
+  services: string[];
+};
+
+export type AdminPhoto = {
+  id: string;
+  url: string;
+  caption: string | null;
+  sortOrder: number;
+  createdAt: string;
 };
 
 export type AdminAppointmentSummary = {

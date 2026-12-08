@@ -22,6 +22,8 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 La v1 queda completa. Próximos pasos posibles: recordatorios automáticos y pagos en línea.
 
+📘 **Guía de uso con capturas:** [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
+
 ## Tecnologías
 
 - **Monorepo:** npm workspaces

@@ -10,6 +10,7 @@ import type {
 } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
+import { facebookUrl, instagramUrl, tiktokUrl, websiteUrl, whatsappUrl } from "../lib/social";
 import { Stars } from "../components/Stars";
 
 function dateInZone(timezone: string, offsetDays: number): string {
@@ -175,6 +176,18 @@ export function PublicBookingPage() {
 
   const staffName = (id: string) => staff.find((member) => member.id === id)?.name ?? "Profesional";
 
+  const whatsappHref = whatsappUrl(
+    business.whatsappPhone ?? business.phone,
+    `Hola ${business.name}, quiero información sobre una cita.`,
+  );
+  const socialLinks = [
+    { label: "WhatsApp", href: whatsappHref },
+    { label: "Instagram", href: instagramUrl(business.instagram) },
+    { label: "Facebook", href: facebookUrl(business.facebookUrl) },
+    { label: "TikTok", href: tiktokUrl(business.tiktokUrl) },
+    { label: "Sitio web", href: websiteUrl(business.websiteUrl) },
+  ].filter((link): link is { label: string; href: string } => Boolean(link.href));
+
   return (
     <div className="min-h-dvh bg-stone-50" style={{ ["--accent" as string]: accent }}>
       <header className="border-b border-stone-200 bg-white" style={{ borderTopColor: accent, borderTopWidth: 4 }}>
@@ -193,6 +206,17 @@ export function PublicBookingPage() {
             <h1 className="truncate text-xl font-semibold tracking-tight">{business.name}</h1>
             {business.description ? <p className="mt-0.5 line-clamp-2 text-sm text-stone-500">{business.description}</p> : null}
           </div>
+          {whatsappHref ? (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-xl px-3 py-2 text-sm font-semibold text-white"
+              style={{ backgroundColor: accent }}
+            >
+              WhatsApp
+            </a>
+          ) : null}
           {business.phone ? (
             <a
               href={`tel:${business.phone}`}
@@ -537,7 +561,29 @@ export function PublicBookingPage() {
               ) : null}
             </dl>
             {business.address ? <p className="mt-4 text-xs text-stone-500">📍 {business.address}</p> : null}
-            {business.instagram ? <p className="mt-1 text-xs text-stone-500">📷 {business.instagram}</p> : null}
+            {business.email ? (
+              <p className="mt-1 truncate text-xs text-stone-500">
+                ✉️{" "}
+                <a href={`mailto:${business.email}`} className="hover:underline">
+                  {business.email}
+                </a>
+              </p>
+            ) : null}
+            {socialLinks.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-stone-100 pt-3">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-200"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </aside>
         </div>
 

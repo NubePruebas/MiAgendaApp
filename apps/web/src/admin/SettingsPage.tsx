@@ -3,9 +3,18 @@ import type { AdminBusiness } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { initials } from "../lib/format";
+import { fileToImageDataUrl } from "../lib/image";
+import {
+  facebookUrl,
+  instagramUrl,
+  tiktokUrl,
+  websiteUrl,
+  whatsappUrl,
+} from "../lib/social";
 import {
   Banner,
   btnPrimary,
+  btnSecondary,
   inputClass,
   labelClass,
   Loading,
@@ -17,8 +26,12 @@ type BusinessForm = {
   description: string;
   address: string;
   phone: string;
+  whatsappPhone: string;
   email: string;
   instagram: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  websiteUrl: string;
   logoUrl: string;
   accentColor: string;
   timezone: string;
@@ -41,8 +54,12 @@ function toForm(business: AdminBusiness): BusinessForm {
     description: business.description ?? "",
     address: business.address ?? "",
     phone: business.phone ?? "",
+    whatsappPhone: business.whatsappPhone ?? "",
     email: business.email ?? "",
     instagram: business.instagram ?? "",
+    facebookUrl: business.facebookUrl ?? "",
+    tiktokUrl: business.tiktokUrl ?? "",
+    websiteUrl: business.websiteUrl ?? "",
     logoUrl: business.logoUrl ?? "",
     accentColor: business.accentColor,
     timezone: business.timezone,
@@ -58,6 +75,7 @@ export function SettingsPage() {
   const [form, setForm] = useState<BusinessForm | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -89,8 +107,12 @@ export function SettingsPage() {
         description: form.description || null,
         address: form.address || null,
         phone: form.phone || null,
+        whatsappPhone: form.whatsappPhone || null,
         email: form.email || null,
         instagram: form.instagram || null,
+        facebookUrl: form.facebookUrl || null,
+        tiktokUrl: form.tiktokUrl || null,
+        websiteUrl: form.websiteUrl || null,
         logoUrl: form.logoUrl || null,
         accentColor: form.accentColor,
         timezone: form.timezone,
@@ -111,6 +133,24 @@ export function SettingsPage() {
     setForm((current) => (current ? { ...current, [field]: value } : current));
   }
 
+  async function uploadLogo(file: File) {
+    setUploadingLogo(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const image = await fileToImageDataUrl(file, 512);
+      const updated = await api.post<AdminBusiness>("/admin/business/logo", { image });
+      setBusiness(updated);
+      setForm(toForm(updated));
+      setNotice("Logo actualizado. Ya se ve en tu página pública.");
+      await refresh();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setUploadingLogo(false);
+    }
+  }
+
   if (loading) return <Loading />;
   if (!business || !form) {
     return (
@@ -121,6 +161,13 @@ export function SettingsPage() {
   }
 
   const publicPath = `/b/${business.slug}`;
+  const previewSocials = [
+    { label: "WhatsApp", href: whatsappUrl(form.whatsappPhone || form.phone) },
+    { label: "Instagram", href: instagramUrl(form.instagram) },
+    { label: "Facebook", href: facebookUrl(form.facebookUrl) },
+    { label: "TikTok", href: tiktokUrl(form.tiktokUrl) },
+    { label: "Sitio web", href: websiteUrl(form.websiteUrl) },
+  ].filter((item): item is { label: string; href: string } => Boolean(item.href));
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -197,34 +244,75 @@ export function SettingsPage() {
             />
           </label>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className={labelClass}>
-              Correo de contacto
-              <input
-                type="email"
-                maxLength={120}
-                disabled={!canEdit}
-                className={inputClass}
-                value={form.email}
-                onChange={(event) => update("email", event.target.value)}
-              />
-            </label>
-            <label className={labelClass}>
-              Instagram
-              <input
-                maxLength={80}
-                disabled={!canEdit}
-                className={inputClass}
-                value={form.instagram}
-                onChange={(event) => update("instagram", event.target.value)}
-                placeholder="@tunegocio"
-              />
-            </label>
-          </div>
+          <label className={labelClass}>
+            Correo de contacto
+            <input
+              type="email"
+              maxLength={120}
+              disabled={!canEdit}
+              className={inputClass}
+              value={form.email}
+              onChange={(event) => update("email", event.target.value)}
+            />
+          </label>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className={labelClass}>
-              Logo (URL)
+          <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                {form.logoUrl ? (
+                  <img src={form.logoUrl} alt="Logo actual" className="size-full object-cover" />
+                ) : (
+                  <span
+                    className="grid size-full place-items-center text-lg font-semibold text-white"
+                    style={{ backgroundColor: form.accentColor }}
+                  >
+                    {initials(form.name || "Negocio")}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-stone-700">Logo del negocio</p>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  Sube un PNG, JPG o WebP. Se ajusta a 512 px y se recorta en cuadrado.
+                </p>
+                {canEdit ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label
+                      className={`${btnSecondary} cursor-pointer text-xs ${
+                        uploadingLogo ? "pointer-events-none opacity-60" : ""
+                      }`}
+                    >
+                      {uploadingLogo ? "Subiendo…" : form.logoUrl ? "Cambiar imagen" : "Subir imagen"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={uploadingLogo}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) void uploadLogo(file);
+                        }}
+                      />
+                    </label>
+                    {form.logoUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => update("logoUrl", "")}
+                        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                      >
+                        Quitar logo
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs font-semibold text-stone-500 hover:text-stone-700">
+                O usa una URL de imagen
+              </summary>
               <input
                 type="url"
                 maxLength={500}
@@ -234,7 +322,10 @@ export function SettingsPage() {
                 onChange={(event) => update("logoUrl", event.target.value)}
                 placeholder="https://…"
               />
-            </label>
+            </details>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className={labelClass}>
               Color de acento
               <span className="mt-1.5 flex items-center gap-2">
@@ -254,23 +345,90 @@ export function SettingsPage() {
                 />
               </span>
             </label>
+            <label className={labelClass}>
+              Zona horaria
+              <select
+                disabled={!canEdit}
+                className={inputClass}
+                value={form.timezone}
+                onChange={(event) => update("timezone", event.target.value)}
+              >
+                {[...new Set([form.timezone, ...TIMEZONES])].map((timezone) => (
+                  <option key={timezone} value={timezone}>
+                    {timezone.replace("America/", "").replace("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
-          <label className={labelClass}>
-            Zona horaria
-            <select
-              disabled={!canEdit}
-              className={inputClass}
-              value={form.timezone}
-              onChange={(event) => update("timezone", event.target.value)}
-            >
-              {[...new Set([form.timezone, ...TIMEZONES])].map((timezone) => (
-                <option key={timezone} value={timezone}>
-                  {timezone.replace("America/", "").replace("_", " ")}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="border-t border-stone-100 pt-4">
+            <h3 className="text-sm font-semibold text-stone-700">Redes y contacto</h3>
+            <p className="mt-1 text-xs text-stone-500">
+              Se muestran como botones en tu página pública. Puedes escribir el usuario con @ o el enlace completo.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>
+                WhatsApp
+                <input
+                  inputMode="tel"
+                  maxLength={30}
+                  disabled={!canEdit}
+                  className={inputClass}
+                  value={form.whatsappPhone}
+                  onChange={(event) => update("whatsappPhone", event.target.value)}
+                  placeholder="+52 55 1234 5678"
+                />
+                <span className="mt-1 block text-xs text-stone-400">
+                  Si lo dejas vacío, se usa el teléfono del negocio.
+                </span>
+              </label>
+              <label className={labelClass}>
+                Instagram
+                <input
+                  maxLength={120}
+                  disabled={!canEdit}
+                  className={inputClass}
+                  value={form.instagram}
+                  onChange={(event) => update("instagram", event.target.value)}
+                  placeholder="@tunegocio"
+                />
+              </label>
+              <label className={labelClass}>
+                Facebook
+                <input
+                  maxLength={300}
+                  disabled={!canEdit}
+                  className={inputClass}
+                  value={form.facebookUrl}
+                  onChange={(event) => update("facebookUrl", event.target.value)}
+                  placeholder="facebook.com/tunegocio"
+                />
+              </label>
+              <label className={labelClass}>
+                TikTok
+                <input
+                  maxLength={300}
+                  disabled={!canEdit}
+                  className={inputClass}
+                  value={form.tiktokUrl}
+                  onChange={(event) => update("tiktokUrl", event.target.value)}
+                  placeholder="@tunegocio"
+                />
+              </label>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Sitio web
+                <input
+                  maxLength={300}
+                  disabled={!canEdit}
+                  className={inputClass}
+                  value={form.websiteUrl}
+                  onChange={(event) => update("websiteUrl", event.target.value)}
+                  placeholder="tunegocio.mx"
+                />
+              </label>
+            </div>
+          </div>
 
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
             <input
@@ -328,6 +486,18 @@ export function SettingsPage() {
                 >
                   Reservar cita
                 </span>
+                {previewSocials.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {previewSocials.map((social) => (
+                      <span
+                        key={social.label}
+                        className="rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-stone-600"
+                      >
+                        {social.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

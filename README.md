@@ -89,6 +89,17 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
 
+### Perfil del negocio
+
+La pantalla `/admin/configuracion` incluye logo, color de acento, datos de contacto y redes sociales:
+
+- Logo desde archivo PNG, JPG o WebP (hasta 2 MB). El navegador lo ajusta a 512 px, se guarda en `apps/api/uploads/logos` y se sirve desde `/uploads/...`. También se puede usar una URL externa.
+- WhatsApp, Instagram, Facebook, TikTok y sitio web. Se acepta el usuario con `@` o la URL completa; aparecen como botones en la página pública y en la cita.
+- Si WhatsApp queda vacío, se usa el teléfono del negocio.
+- Al cambiar o quitar un logo subido, se borra el archivo anterior.
+
+En producción conviene sustituir el almacenamiento local por un servicio de objetos (S3, R2, etc.) si la API corre en varias instancias.
+
 Cada negocio decide si las citas se confirman automáticamente o quedan pendientes, y cada servicio puede exigir aprobación sin importar el modo general. Las citas pendientes bloquean el horario hasta que el dueño las confirme o rechace desde el inicio del panel.
 
 ## Disponibilidad (Fase 4)

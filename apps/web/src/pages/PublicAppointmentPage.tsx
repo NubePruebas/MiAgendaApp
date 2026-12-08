@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import type { PublicAppointment } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
+import { whatsappUrl } from "../lib/social";
 import { Stars } from "../components/Stars";
 
 const STATUS_LABEL: Record<PublicAppointment["status"], string> = {
@@ -88,8 +89,8 @@ export function PublicAppointmentPage() {
 
   const accent = appointment.business.accentColor;
   const total = appointment.services.reduce((sum, service) => sum + service.priceCents, 0);
-  const whatsappDigits = appointment.business.phone?.replace(/\D/g, "");
-  const whatsappText = encodeURIComponent(
+  const whatsappHref = whatsappUrl(
+    appointment.business.whatsappPhone ?? appointment.business.phone,
     `Hola ${appointment.business.name}, reservé una cita para ${formatDateInZone(
       appointment.startAt,
       appointment.timezone,
@@ -247,9 +248,9 @@ export function PublicAppointmentPage() {
           ) : null}
 
           <div className="mt-6 space-y-2">
-            {whatsappDigits ? (
+            {whatsappHref ? (
               <a
-                href={`https://wa.me/${whatsappDigits}?text=${whatsappText}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noreferrer"
                 className="block rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-700"

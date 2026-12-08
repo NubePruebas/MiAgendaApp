@@ -74,8 +74,12 @@ export type AdminBusiness = {
   description: string | null;
   address: string | null;
   phone: string | null;
+  whatsappPhone: string | null;
   email: string | null;
   instagram: string | null;
+  facebookUrl: string | null;
+  tiktokUrl: string | null;
+  websiteUrl: string | null;
   logoUrl: string | null;
   accentColor: string;
   timezone: string;
@@ -157,7 +161,12 @@ export type PublicBusiness = {
   description: string | null;
   address: string | null;
   phone: string | null;
+  whatsappPhone: string | null;
+  email: string | null;
   instagram: string | null;
+  facebookUrl: string | null;
+  tiktokUrl: string | null;
+  websiteUrl: string | null;
   logoUrl: string | null;
   accentColor: string;
   timezone: string;
@@ -223,7 +232,11 @@ export type PublicAppointment = {
     slug: string;
     address: string | null;
     phone: string | null;
+    whatsappPhone: string | null;
     instagram: string | null;
+    facebookUrl: string | null;
+    tiktokUrl: string | null;
+    websiteUrl: string | null;
     logoUrl: string | null;
     accentColor: string;
   };

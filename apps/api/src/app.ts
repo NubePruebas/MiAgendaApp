@@ -16,7 +16,14 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   if (env.NODE_ENV === "production") app.set("trust proxy", 1);
-  app.use(express.json({ limit: "100kb" }));
+  app.use(express.json({ limit: "3mb" }));
+  app.use(
+    "/uploads",
+    express.static(path.resolve(process.cwd(), "uploads"), {
+      maxAge: "7d",
+      fallthrough: false,
+    }),
+  );
 
   app.get("/api/health", async (_req, res) => {
     let database: HealthResponse["database"] = "up";

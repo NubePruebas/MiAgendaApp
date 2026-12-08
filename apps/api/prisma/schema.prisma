@@ -51,8 +51,12 @@ model Business {
   description String?
   address     String?
   phone       String?
+  whatsappPhone String?
   email       String?
   instagram   String?
+  facebookUrl String?
+  tiktokUrl   String?
+  websiteUrl  String?
   logoUrl     String?
   accentColor String         @default("#a21caf")
   /// Si es false, las citas nuevas quedan pendientes de aprobación del negocio.

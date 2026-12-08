@@ -1,25 +1,20 @@
 import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import type { PublicAppointment } from "@miagendaapp/shared";
-import { CANCEL_LIMIT_HOURS } from "@miagendaapp/shared";
+import type { AvailabilityResponse, PublicAppointment } from "@miagendaapp/shared";
+import {
+  BOOKING_MIN_LEAD_MINUTES,
+  CANCEL_LIMIT_HOURS,
+} from "@miagendaapp/shared";
 import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { findAvailability } from "../../availability/query";
-import { localDateString } from "../../lib/timezone";
+import { localDateString, parseDateString } from "../../lib/timezone";
+import { normalizePhone } from "../../lib/phone";
 import { paramOf } from "../admin/helpers";
 import { loadBusiness } from "./load-business";
 
 export const publicAppointmentsRouter = Router();
-
-function normalizePhone(value: string): string {
-  const trimmed = value.trim();
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 7 || digits.length > 15) {
-    throw new HttpError(400, "Escribe un teléfono válido (entre 7 y 15 dígitos).");
-  }
-  return trimmed.startsWith("+") ? `+${digits}` : digits;
-}
 
 function isOverlapError(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -70,6 +65,7 @@ export async function publicAppointmentView(token: string): Promise<PublicAppoin
   const finished =
     appointment.status === "CANCELLED" || appointment.status === "COMPLETED" || appointment.status === "NO_SHOW";
   const canCancel = !finished && Date.now() <= cancelDeadline.getTime();
+  const canReschedule = canCancel;
   const canReview = appointment.status === "COMPLETED" && !appointment.review;
 
   return {
@@ -107,6 +103,7 @@ export async function publicAppointmentView(token: string): Promise<PublicAppoin
     })),
     canCancel,
     cancelDeadline: cancelDeadline.toISOString(),
+    canReschedule,
     canReview,
     review: appointment.review
       ? {
@@ -243,6 +240,118 @@ publicAppointmentsRouter.post("/appointments/:token/cancel", async (req, res) =>
     where: { id: appointment.id },
     data: { status: "CANCELLED" },
   });
+
+  res.json(await publicAppointmentView(token));
+});
+
+const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato de fecha YYYY-MM-DD.")
+  .refine((value) => {
+    try {
+      parseDateString(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }, "La fecha no existe en el calendario.");
+
+async function reschedulableAppointment(token: string) {
+  const appointment = await prisma.appointment.findUnique({
+    where: { cancelToken: token },
+    select: {
+      id: true,
+      status: true,
+      startAt: true,
+      staffId: true,
+      businessId: true,
+      items: { select: { serviceId: true } },
+      business: { select: { timezone: true } },
+    },
+  });
+  if (!appointment) throw new HttpError(404, "No encontramos esa cita.");
+  if (appointment.status !== "PENDING" && appointment.status !== "CONFIRMED") {
+    throw new HttpError(400, "Esta cita ya no se puede mover.");
+  }
+  const deadline = appointment.startAt.getTime() - CANCEL_LIMIT_HOURS * 60 * 60 * 1000;
+  if (Date.now() > deadline) {
+    throw new HttpError(
+      400,
+      `Solo puedes reprogramar hasta ${CANCEL_LIMIT_HOURS} horas antes. Contacta directamente al negocio.`,
+    );
+  }
+  return appointment;
+}
+
+publicAppointmentsRouter.get("/appointments/:token/availability", async (req, res) => {
+  const token = paramOf(req, "token");
+  const query = parse(z.object({ date: dateSchema }), req.query);
+  const appointment = await reschedulableAppointment(token);
+
+  const result = await findAvailability({
+    businessId: appointment.businessId,
+    timezone: appointment.business.timezone,
+    serviceIds: appointment.items.map((item) => item.serviceId),
+    date: query.date,
+    staffId: appointment.staffId,
+    leadMinutes: BOOKING_MIN_LEAD_MINUTES,
+    excludeAppointmentId: appointment.id,
+  });
+
+  const body: AvailabilityResponse = {
+    date: query.date,
+    timezone: appointment.business.timezone,
+    durationMin: result.durationMin,
+    slotStepMin: result.slotStepMin,
+    slots: result.slots.map((slot) => ({
+      startAt: slot.startAt.toISOString(),
+      endAt: slot.endAt.toISOString(),
+      staffIds: slot.staffIds,
+    })),
+  };
+  res.json(body);
+});
+
+publicAppointmentsRouter.post("/appointments/:token/reschedule", async (req, res) => {
+  const token = paramOf(req, "token");
+  const input = parse(
+    z.object({ startAt: z.coerce.date({ error: "Elige una hora válida." }) }),
+    req.body,
+  );
+  const appointment = await reschedulableAppointment(token);
+
+  const requestedStart = new Date(Math.floor(input.startAt.getTime() / 1000) * 1000);
+  const date = localDateString(requestedStart, appointment.business.timezone);
+
+  const availability = await findAvailability({
+    businessId: appointment.businessId,
+    timezone: appointment.business.timezone,
+    serviceIds: appointment.items.map((item) => item.serviceId),
+    date,
+    staffId: appointment.staffId,
+    leadMinutes: BOOKING_MIN_LEAD_MINUTES,
+    excludeAppointmentId: appointment.id,
+  });
+
+  const slot = availability.slots.find((entry) => entry.startAt.getTime() === requestedStart.getTime());
+  if (!slot) {
+    throw new HttpError(409, "Ese horario ya no está disponible. Elige otra hora.");
+  }
+
+  try {
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { startAt: slot.startAt, endAt: slot.endAt },
+    });
+  } catch (error) {
+    if (isOverlapError(error)) {
+      throw new HttpError(409, "Ese horario acaba de ocuparse. Elige otra hora.");
+    }
+    throw error;
+  }
+
+  // El recordatorio anterior ya no aplica: el programador crea uno nuevo con la fecha movida.
+  await prisma.reminder.deleteMany({ where: { appointmentId: appointment.id } });
 
   res.json(await publicAppointmentView(token));
 });

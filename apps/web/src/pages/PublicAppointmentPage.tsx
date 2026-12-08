@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import type { PublicAppointment } from "@miagendaapp/shared";
+import type { AvailabilityResponse, PublicAppointment } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { formatDateInZone, formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
 import { whatsappUrl } from "../lib/social";
@@ -24,6 +24,12 @@ export function PublicAppointmentPage() {
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [sendingReview, setSendingReview] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [availability, setAvailability] = useState<AvailabilityResponse | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [selectedStart, setSelectedStart] = useState("");
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -66,6 +72,61 @@ export function PublicAppointmentPage() {
       setError(errorMessage(caught));
     } finally {
       setSendingReview(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!rescheduling || !rescheduleDate) return;
+    let active = true;
+    setLoadingSlots(true);
+    setAvailability(null);
+    setSelectedStart("");
+    setError(null);
+    api
+      .get<AvailabilityResponse>(`/public/appointments/${token}/availability?date=${rescheduleDate}`)
+      .then((data) => {
+        if (active) setAvailability(data);
+      })
+      .catch((caught) => {
+        if (active) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (active) setLoadingSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [rescheduling, rescheduleDate, token]);
+
+  function openReschedule() {
+    if (!appointment) return;
+    const first = new Intl.DateTimeFormat("en-CA", {
+      timeZone: appointment.timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(appointment.startAt));
+    setRescheduleDate(first);
+    setRescheduling(true);
+    setConfirmingCancel(false);
+  }
+
+  async function move() {
+    if (!selectedStart) return;
+    setMoving(true);
+    setError(null);
+    try {
+      setAppointment(
+        await api.post<PublicAppointment>(`/public/appointments/${token}/reschedule`, {
+          startAt: selectedStart,
+        }),
+      );
+      setRescheduling(false);
+      setAvailability(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -259,7 +320,78 @@ export function PublicAppointmentPage() {
               </a>
             ) : null}
 
-            {appointment.canCancel ? (
+            {rescheduling ? (
+              <div className="rounded-xl border border-stone-200 p-4">
+                <p className="text-sm font-semibold text-stone-700">
+                  Elige tu nueva fecha (con {appointment.staff.name})
+                </p>
+                <input
+                  type="date"
+                  value={rescheduleDate}
+                  onChange={(event) => setRescheduleDate(event.target.value)}
+                  className="mt-3 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-200"
+                />
+                <div className="mt-3">
+                  {loadingSlots ? (
+                    <p className="text-sm text-stone-500">Buscando horarios…</p>
+                  ) : availability && availability.slots.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {availability.slots.map((slot) => {
+                        const active = selectedStart === slot.startAt;
+                        return (
+                          <button
+                            key={slot.startAt}
+                            type="button"
+                            onClick={() => setSelectedStart(slot.startAt)}
+                            className="rounded-xl border px-3 py-2 text-sm font-semibold"
+                            style={
+                              active
+                                ? { backgroundColor: accent, borderColor: accent, color: "#fff" }
+                                : { borderColor: "#d6d3d1", color: "#44403c" }
+                            }
+                          >
+                            {formatTimeInZone(slot.startAt, appointment.timezone)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-stone-500">No hay horarios disponibles ese día.</p>
+                  )}
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRescheduling(false);
+                      setSelectedStart("");
+                    }}
+                    className="flex-1 rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-semibold text-stone-700"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={move}
+                    disabled={!selectedStart || moving}
+                    className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {moving ? "Moviendo…" : "Confirmar cambio"}
+                  </button>
+                </div>
+              </div>
+            ) : appointment.canReschedule ? (
+              <button
+                type="button"
+                onClick={openReschedule}
+                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                Cambiar fecha u hora
+              </button>
+            ) : null}
+
+            {rescheduling ? null : appointment.canCancel ? (
               confirmingCancel ? (
                 <div className="rounded-xl border border-rose-200 p-4">
                   <p className="text-sm text-stone-700">¿Seguro que quieres cancelar tu cita?</p>

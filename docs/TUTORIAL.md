@@ -1,6 +1,6 @@
 # Guía de uso de MiAgendaApp
 
-Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenado por importancia: primero lo que ve y usa el **cliente** (de ahí salen las reservas), después el **panel del negocio**, luego **recepción** y al final el **panel de plataforma**.
+Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenado por importancia: primero lo que ve y usa el **cliente** (de ahí salen las reservas), después el **panel del negocio**, luego **recepción**, el **panel del profesional**, y al final el **panel de plataforma**.
 
 > Todas las capturas están en [`docs/capturas`](./capturas). La app de ejemplo es **Estética Mariana** (`/b/estetica-mariana`).
 
@@ -18,6 +18,7 @@ Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenad
 | Login | http://localhost:5174/login |
 | Registro de negocio | http://localhost:5174/registro |
 | Panel del negocio | http://localhost:5174/admin |
+| Panel del profesional | http://localhost:5174/staff |
 | Panel de plataforma | http://localhost:5174/super-admin |
 
 ### Cuentas demo
@@ -26,6 +27,8 @@ Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenad
 |---|---|---|---|
 | Dueña | `mariana@miagendaapp.local` | `demo1234` | `/admin` |
 | Recepción | `recepcion@miagendaapp.local` | `demo1234` | `/admin` |
+| Profesional (Paola) | `paola@miagendaapp.local` | `demo1234` | `/staff` |
+| Profesional (Diego) | `diego@miagendaapp.local` | `demo1234` | `/staff` |
 | Super-admin | `admin@miagendaapp.local` | `admin1234` | `/super-admin` |
 
 El **cliente no tiene cuenta**: reserva como invitado y recibe un enlace privado con token.
@@ -34,16 +37,17 @@ El **cliente no tiene cuenta**: reserva como invitado y recibe un enlace privado
 
 ## 2. Mapa de la plataforma
 
-Hay **cuatro superficies**, aunque solo tres son “paneles”:
+Hay **cinco superficies**:
 
 | Superficie | Quién | Para qué |
 |---|---|---|
 | Reserva pública | Cliente, sin cuenta | Ver servicios, elegir profesional y hora, reservar |
-| Detalle de cita | Cliente con enlace | Consultar, cancelar y reseñar |
-| Panel del negocio | Dueño y recepción | Operar agenda, catálogo, equipo, horarios, reseñas |
+| Detalle de cita | Cliente con enlace | Consultar, cancelar, reprogramar y reseñar |
+| Panel del negocio | Dueño y recepción | Operar agenda, catálogo, equipo, horarios, recordatorios, reseñas |
+| Panel del profesional | Cada profesional con acceso | Ver su agenda, registrar citas por teléfono y cambiar estados |
 | Panel de plataforma | Super-admin | Activar/suspender negocios y asignar plan |
 
-**Importante:** los profesionales (Mariana, Paola, Diego) **no tienen usuario ni pantalla propia**. Son registros que administra el dueño. Si más adelante quieres que cada quien vea solo su agenda, es una funcionalidad nueva (ver mejoras al final).
+**Importante:** los profesionales pueden tener un **usuario propio** ligado a su registro de equipo. El dueño decide quién tiene acceso desde **Equipo → Acceso**. Si un profesional no tiene acceso, sigue existiendo como registro administrado por el negocio, pero no puede entrar a `/staff`.
 
 ---
 
@@ -90,10 +94,12 @@ Esta es la vista más importante: si el cliente se traba aquí, no hay negocio.
 
 ![Detalle de la cita](./capturas/14-cita-detalle.jpeg)
 
-- La URL `/cita/:token` es privada: sirve para consultar y **cancelar hasta 24 h antes**.
+- La URL `/cita/:token` es privada: sirve para consultar, **cancelar hasta 24 h antes** y **cambiar fecha u hora**.
 - Incluye botón de **WhatsApp con mensaje prellenado** para escribir al negocio.
 - Cuando el negocio marca la cita como **Completada**, aparece la opción de dejar reseña (1–5 estrellas + comentario).
 - Las reseñas nuevas quedan **pendientes** hasta que el dueño las publique.
+
+**Reprogramar desde el enlace:** el botón **Cambiar fecha u hora** abre un calendario y los huecos reales del mismo profesional. El día del cambio, la propia cita no se bloquea a sí misma. Al confirmar, el recordatorio anterior se descarta y el sistema prepara uno nuevo para la fecha movida.
 
 ### Lo que el cliente ve del negocio
 
@@ -172,10 +178,12 @@ Aquí se define todo lo que el cliente ve:
 ![Equipo](./capturas/23-admin-equipo.jpeg)
 
 - Agrega a cada profesional con nombre, rol/puesto y los servicios que puede realizar.
-- Desde aquí se entra a su **horario** individual.
+- Desde aquí se entra a su **horario** individual y a su **acceso al panel**.
 - Un profesional **inactivo** deja de aparecer en la reserva pública, pero conserva su historial.
 
-**Pendiente natural de la v1:** que cada profesional tenga su propio acceso (hoy no existe).
+**Dar acceso a un profesional:** botón **Acceso** en su tarjeta → correo, contraseña inicial (mínimo 8 caracteres) y guardar. La tarjeta muestra “Con acceso” o “Acceso pausado”. Desde el mismo cuadro puedes cambiar la contraseña, pausar el acceso o **quitarlo** sin borrar al profesional ni sus citas.
+
+**Recomendación:** usa un correo por persona (no compartido) y cambia la contraseña inicial cuando la entregues. El acceso pausado es útil para vacaciones o bajas temporales: conserva el historial y deja de permitir entrada.
 
 ---
 
@@ -220,6 +228,7 @@ Es un **simulador** de la reserva pública con los datos reales. Sirve para comp
 - Clic en una cita para ver el detalle.
 - Acciones: **confirmar**, **completar**, **cancelar**, **no asistió** y **reprogramar**.
 - La reprogramación usa las mismas reglas de disponibilidad y excluye la cita que se mueve, para que no se bloquee a sí misma.
+- Para registrar una cita que llegó por teléfono, el profesional lo hace desde su propio panel (ver sección 5), sin la anticipación mínima de 1 hora.
 - Citas **pendientes** bloquean el horario hasta que se aprueben o rechacen.
 
 **Estados y qué significan:**
@@ -253,15 +262,67 @@ Es un **simulador** de la reserva pública con los datos reales. Sirve para comp
 
 ![Fotos](./capturas/27-admin-fotos.jpeg)
 
-- Se agregan por **URL de imagen**, con título/descripción y orden.
-- Aparecen en la galería pública.
-- Se pueden reordenar, editar y eliminar.
+- **Subir foto** abre el selector de tu dispositivo (PNG, JPG o WebP, hasta 2 MB). La imagen se guarda en el servidor.
+- **Agregar enlace** sigue disponible para imágenes que ya viven en otro sitio.
+- Cada foto puede llevar título/descripción y se puede reordenar, editar y eliminar.
+- Aparecen en la galería pública en el orden que definas.
 
-**Mejora pendiente:** hoy el logo se sube como archivo pero las fotos solo por URL. Unificar la subida de fotos es de las mejoras más rentables para la v1 (ver sección 7).
+**Recomendación:** sube fotos horizontales y ligeras (menos de 2 MB). Al eliminar una foto subida también se borra el archivo del servidor; las imágenes por URL no se tocan.
 
 ---
 
-## 5. Guía de recepción
+### 4.12 Recordatorios
+
+![Recordatorios](./capturas/28-admin-recordatorios.jpeg)
+
+- El sistema prepara **un recordatorio por cada cita confirmada**, con la anticipación configurada (por defecto 24 h).
+- Si el negocio conecta **WhatsApp Cloud API**, el recordatorio se envía solo. Sin credenciales, queda **pendiente** para envío manual.
+- Cada recordatorio muestra cliente, fecha, hora, servicio y profesional, y permite:
+  - **Ver mensaje** con el texto exacto y el enlace del cliente.
+  - **Enviar por WhatsApp** con el mensaje prellenado.
+  - **Marcar enviado** para dejar constancia.
+  - **Enviar automático** cuando la API está configurada.
+- Al cancelar, completar o mover una cita, el recordatorio viejo se descarta u omite.
+
+La anticipación y el interruptor general están en **Configuración → Recordatorios automáticos**. Para activar el envío automático, define `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` y `APP_URL` en el entorno de la API.
+
+---
+
+## 5. Guía del profesional (panel `/staff`)
+
+Entra en `/login` con su correo y contraseña; cae directo en `/staff`. El menú del negocio no aparece: solo ve **su** agenda y sus servicios.
+
+### Lo que ve
+
+![Panel del profesional](./capturas/29-staff-panel.jpeg)
+
+- Fecha con navegación anterior/siguiente y botón **Hoy**.
+- Contadores del día: citas activas, confirmadas e ingresos estimados.
+- Lista de citas con hora, cliente, teléfono, servicios y nota.
+- Botón de **WhatsApp** por cliente y **Cerrar sesión** siempre visible.
+
+### Registrar una cita por teléfono
+
+1. Pulsa **Registrar cita por teléfono**.
+2. Captura nombre y teléfono del cliente (correo y nota son opcionales).
+3. Marca uno o varios servicios.
+4. Elige fecha y un horario disponible. El sistema usa el horario real del profesional y **no aplica la restricción de 1 hora**.
+5. Guarda. La cita queda **confirmada** y aparece de inmediato en su agenda y en la del negocio.
+
+La validación es la misma que en la reserva pública: si el hueco se ocupa mientras llenas el formulario, se avisa y se pide elegir otro.
+
+### Cambiar estados y mover citas
+
+- **Confirmar** citas pendientes.
+- **Completar** o **No asistió** al terminar el servicio.
+- **Cancelar** si el cliente ya no viene.
+- **Mover** abre la disponibilidad real del profesional y excluye la propia cita.
+
+**Alcance:** el profesional solo opera sus citas. No edita servicios, precios, horarios, fotos ni configuración; eso queda en manos del dueño.
+
+---
+
+## 6. Guía de recepción
 
 Recepción entra por el **mismo login** y ve el **mismo panel**, con una diferencia clave: **no edita la configuración**.
 
@@ -275,7 +336,7 @@ En la práctica, recepción es el rol para “atender el mostrador”: mover cit
 
 ---
 
-## 6. Guía del super-admin (plataforma)
+## 7. Guía del super-admin (plataforma)
 
 ![Panel de plataforma](./capturas/30-superadmin.jpeg)
 
@@ -295,33 +356,30 @@ Entra en `/login` con `admin@miagendaapp.local` y cae directo en `/super-admin`.
 
 ---
 
-## 7. Mejoras recomendadas para la v1
+## 8. Mejoras recomendadas para la v1
 
-Ordenadas por impacto real en un negocio pequeño. No todas son “grandes”: varias son detalles que hoy obligan a salir del flujo.
+### Ya implementadas en esta versión
 
-### Alta prioridad
+1. **Alta de citas por teléfono.** El profesional registra la cita desde su panel; el negocio conserva el control de catálogo y horarios.
+2. **Acceso para profesionales.** Cada uno entra a `/staff`, ve solo su agenda y puede cambiar estados.
+3. **Subida de fotos de galería.** Archivo local (PNG/JPG/WebP hasta 2 MB) además de las URLs.
+4. **Recordatorios automáticos.** Se generan solos y se envían por WhatsApp Cloud API si está configurado; si no, quedan pendientes con enlace `wa.me`.
+5. **Reprogramación desde el enlace del cliente.** Mantiene al mismo profesional y valida disponibilidad real.
 
-1. **Crear citas desde el panel (walk-in / teléfono).** Hoy toda cita nace en la página pública. Un cliente que llama o llega sin reservar obliga a inventar un enlace. Es la ausencia más notoria para recepción.
-2. **Acceso para profesionales.** Que cada uno entre a “mi agenda de hoy” y pueda marcar completada. Reduce carga del dueño y errores de estado.
-3. **Subir fotos de galería como archivo.** Ya existe la infraestructura del logo; reutilizarla evita depender de URLs externas que se rompen.
-4. **Recordatorios automáticos.** Hoy el WhatsApp es manual con mensaje prellenado. Un recordatorio 24 h antes reduce no-shows, que es la métrica que más duele.
-5. **Reprogramar desde el enlace del cliente.** Hoy solo puede cancelar; si necesita mover, debe cancelar y reservar de nuevo, perdiendo el hilo.
+### Siguientes pasos sugeridos
 
-### Prioridad media
+Ordenados por impacto real en un negocio pequeño:
 
-6. **Buscar “mi cita” por teléfono.** El enlace con token se pierde fácil; un cliente que borró el mensaje no tiene forma de recuperarlo.
-7. **Historial del cliente.** Ver cuántas visitas lleva, cuánto gasta y si tiene no-shows. Sirve para fidelizar y para decidir políticas.
-8. **Exportar agenda / ventas a CSV.** Para contabilidad básica, sin construir un módulo de reportes completo.
-9. **Bloqueos y feriados del negocio.** Hoy se cubren con ausencias por profesional, pero cerrar todo el negocio por un día festivo debería ser un solo clic.
-10. **Confirmación por correo o SMS.** El correo ya se captura; hoy no se usa para avisar.
-
-### Detalles de pulido
-
-11. **Estados vacíos y mensajes más accionables** (por ejemplo, “no hay huecos porque Paola no tiene turno el sábado”).
-12. **Vista móvil de la agenda.** El panel está pensado para escritorio; recepción suele trabajar desde tablet o teléfono.
-13. **Política de cancelación configurable.** Hoy son 24 h fijas; algunos negocios quieren 2 h o 48 h.
-14. **Duplicar servicio.** Crear variantes (corte niño, corte dama) es hoy captura manual repetida.
-15. **PWA con aviso de actualización.** El service worker cachea el shell; conviene avisar cuando hay versión nueva para evitar pantallas viejas.
+- **Buscar “mi cita” por teléfono.** El enlace con token se pierde fácil; un cliente que borró el mensaje no tiene forma de recuperarlo.
+- **Historial del cliente.** Ver cuántas visitas lleva, cuánto gasta y si tiene no-shows.
+- **Exportar agenda / ventas a CSV.** Para contabilidad básica, sin construir un módulo de reportes completo.
+- **Bloqueos y feriados del negocio.** Hoy se cubren con ausencias por profesional; cerrar todo por un día festivo debería ser un solo clic.
+- **Confirmación por correo o SMS.** El correo ya se captura; hoy no se usa para avisar.
+- **Estados vacíos y mensajes más accionables** (por ejemplo, “no hay huecos porque Paola no tiene turno el sábado”).
+- **Vista móvil de la agenda.** El panel está pensado para escritorio; recepción suele trabajar desde tablet o teléfono.
+- **Política de cancelación configurable.** Hoy son 24 h fijas.
+- **Duplicar servicio.** Crear variantes (corte niño, corte dama) es hoy captura manual repetida.
+- **PWA con aviso de actualización.** El service worker cachea el shell; conviene avisar cuando hay versión nueva.
 
 ### Fuera de alcance v1 (a propósito)
 
@@ -332,13 +390,12 @@ Ordenadas por impacto real en un negocio pequeño. No todas son “grandes”: v
 
 ---
 
-## 8. Límites conocidos de la v1
+## 9. Límites conocidos de la v1
 
-- Los profesionales no inician sesión.
-- El cliente solo puede cancelar, no reprogramar, desde su enlace.
-- Las fotos de galería son por URL; el logo sí se sube.
-- No hay creación manual de citas desde el panel.
-- Los recordatorios de WhatsApp son manuales.
+- Los profesionales con acceso solo operan su propia agenda.
+- El envío automático de WhatsApp requiere credenciales de Meta; sin ellas, los recordatorios se mandan a mano.
+- La subida de fotos acepta PNG, JPG y WebP de hasta 2 MB por archivo.
+- La política de cancelación y reprogramación sigue fija en 24 h antes.
 - Una sola sede por negocio.
 - El plan Pro todavía no desbloquea funciones distintas.
 

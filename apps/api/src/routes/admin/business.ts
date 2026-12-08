@@ -1,18 +1,19 @@
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { Router } from "express";
 import { z } from "zod";
 import type { AdminBusiness } from "@miagendaapp/shared";
 import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { requireOwner } from "../../auth/session";
+import {
+  decodeDataUrl,
+  detectImage,
+  MAX_IMAGE_BYTES,
+  removeLocalUpload,
+  saveImage,
+} from "../../lib/uploads";
 import { businessIdOf } from "./helpers";
 
 export const businessRouter = Router();
-
-const UPLOADS_ROOT = path.resolve(process.cwd(), "uploads");
-const LOGOS_DIR = path.join(UPLOADS_ROOT, "logos");
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 const businessSelect = {
   id: true,
@@ -34,6 +35,8 @@ const businessSelect = {
   plan: true,
   status: true,
   autoConfirmAppointments: true,
+  remindersEnabled: true,
+  reminderHoursBefore: true,
 } as const;
 
 function isValidTimezone(timezone: string): boolean {
@@ -48,26 +51,7 @@ function isValidTimezone(timezone: string): boolean {
 /** Borra un logo local anterior; las URLs externas no se tocan. */
 async function removeLocalLogo(url: string | null): Promise<void> {
   if (!url || !url.startsWith("/uploads/logos/")) return;
-  const file = path.resolve(UPLOADS_ROOT, url.slice("/uploads/".length));
-  if (!file.startsWith(`${UPLOADS_ROOT}${path.sep}`)) return;
-  await unlink(file).catch(() => undefined);
-}
-
-function detectImage(buffer: Buffer): { ext: string; mime: string } | null {
-  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-    return { ext: "png", mime: "image/png" };
-  }
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ext: "jpg", mime: "image/jpeg" };
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buffer.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return { ext: "webp", mime: "image/webp" };
-  }
-  return null;
+  await removeLocalUpload(url);
 }
 
 businessRouter.get("/", async (_req, res) => {
@@ -102,6 +86,8 @@ const updateSchema = z.object({
     .optional(),
   timezone: z.string().trim().min(1).refine(isValidTimezone, "Zona horaria inválida.").optional(),
   autoConfirmAppointments: z.boolean().optional(),
+  remindersEnabled: z.boolean().optional(),
+  reminderHoursBefore: z.number().int().min(1).max(168).optional(),
 });
 
 businessRouter.patch("/", requireOwner, async (req, res) => {
@@ -135,6 +121,10 @@ businessRouter.patch("/", requireOwner, async (req, res) => {
     ...(input.autoConfirmAppointments !== undefined
       ? { autoConfirmAppointments: input.autoConfirmAppointments }
       : {}),
+    ...(input.remindersEnabled !== undefined ? { remindersEnabled: input.remindersEnabled } : {}),
+    ...(input.reminderHoursBefore !== undefined
+      ? { reminderHoursBefore: input.reminderHoursBefore }
+      : {}),
   };
 
   const business = await prisma.business.update({
@@ -156,15 +146,13 @@ const logoSchema = z.object({
 businessRouter.post("/logo", requireOwner, async (req, res) => {
   const businessId = businessIdOf(res);
   const input = parse(logoSchema, req.body);
-  const base64 = input.image.slice(input.image.indexOf(",") + 1);
-  const buffer = Buffer.from(base64, "base64");
+  const buffer = decodeDataUrl(input.image);
 
   if (buffer.length === 0) throw new HttpError(400, "La imagen está vacía.");
-  if (buffer.length > MAX_LOGO_BYTES) {
+  if (buffer.length > MAX_IMAGE_BYTES) {
     throw new HttpError(400, "La imagen es demasiado grande. Usa una de menos de 2 MB.");
   }
-  const detected = detectImage(buffer);
-  if (!detected) throw new HttpError(400, "Solo se aceptan imágenes PNG, JPG o WebP.");
+  if (!detectImage(buffer)) throw new HttpError(400, "Solo se aceptan imágenes PNG, JPG o WebP.");
 
   const current = await prisma.business.findUnique({
     where: { id: businessId },
@@ -172,14 +160,12 @@ businessRouter.post("/logo", requireOwner, async (req, res) => {
   });
   if (!current) throw new HttpError(404, "Negocio no encontrado.");
 
-  await mkdir(LOGOS_DIR, { recursive: true });
-  const filename = `${businessId}-${Date.now()}.${detected.ext}`;
-  await writeFile(path.join(LOGOS_DIR, filename), buffer);
+  const logoUrl = await saveImage(buffer, "logos", businessId);
   await removeLocalLogo(current.logoUrl);
 
   const business = await prisma.business.update({
     where: { id: businessId },
-    data: { logoUrl: `/uploads/logos/${filename}` },
+    data: { logoUrl },
     select: businessSelect,
   });
 

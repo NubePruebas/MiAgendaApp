@@ -14,7 +14,15 @@ datasource db {
 enum UserRole {
   OWNER
   RECEPTION
+  STAFF
   SUPER_ADMIN
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
 }
 
 enum BusinessStatus {
@@ -61,6 +69,9 @@ model Business {
   accentColor String         @default("#a21caf")
   /// Si es false, las citas nuevas quedan pendientes de aprobación del negocio.
   autoConfirmAppointments Boolean @default(true)
+  /// Recordatorios de WhatsApp para citas confirmadas.
+  remindersEnabled     Boolean @default(true)
+  reminderHoursBefore  Int     @default(24)
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
 
@@ -75,12 +86,16 @@ model Business {
   appointments  Appointment[]
   reviews       Review[]
   photos        BusinessPhoto[]
+  reminders     Reminder[]
 }
 
 model User {
   id           String    @id @default(cuid())
   businessId   String?
   business     Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  /// Solo para usuarios con rol STAFF: profesional al que pertenece la cuenta.
+  staffId      String?   @unique
+  staff        Staff?    @relation(fields: [staffId], references: [id], onDelete: SetNull)
   name         String
   email        String    @unique
   passwordHash String
@@ -120,6 +135,7 @@ model Staff {
   scheduleRules ScheduleRule[]
   timeOffs      TimeOff[]
   appointments  Appointment[]
+  user          User?
 
   @@index([businessId])
 }
@@ -249,6 +265,7 @@ model Appointment {
 
   items  AppointmentItem[]
   review Review?
+  reminder Reminder?
 
   @@index([businessId, startAt])
   @@index([staffId, startAt])
@@ -296,4 +313,21 @@ model BusinessPhoto {
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([businessId])
+}
+
+/// Recordatorio de una cita. Se genera solo y puede enviarse por WhatsApp Cloud API
+/// o quedar pendiente para que el negocio lo envíe a mano.
+model Reminder {
+  id            String         @id @default(cuid())
+  businessId    String
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointmentId String         @unique
+  appointment   Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  status        ReminderStatus @default(PENDING)
+  scheduledAt   DateTime       @db.Timestamptz(3)
+  sentAt        DateTime?      @db.Timestamptz(3)
+  error         String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([businessId, status, scheduledAt])
 }

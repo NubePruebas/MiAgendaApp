@@ -36,6 +36,8 @@ type BusinessForm = {
   accentColor: string;
   timezone: string;
   autoConfirmAppointments: boolean;
+  remindersEnabled: boolean;
+  reminderHoursBefore: number;
 };
 
 const TIMEZONES = [
@@ -64,6 +66,8 @@ function toForm(business: AdminBusiness): BusinessForm {
     accentColor: business.accentColor,
     timezone: business.timezone,
     autoConfirmAppointments: business.autoConfirmAppointments,
+    remindersEnabled: business.remindersEnabled,
+    reminderHoursBefore: business.reminderHoursBefore,
   };
 }
 
@@ -117,6 +121,8 @@ export function SettingsPage() {
         accentColor: form.accentColor,
         timezone: form.timezone,
         autoConfirmAppointments: form.autoConfirmAppointments,
+        remindersEnabled: form.remindersEnabled,
+        reminderHoursBefore: form.reminderHoursBefore,
       });
       setBusiness(updated);
       setForm(toForm(updated));
@@ -129,7 +135,7 @@ export function SettingsPage() {
     }
   }
 
-  function update(field: Exclude<keyof BusinessForm, "autoConfirmAppointments">, value: string) {
+  function update(field: Exclude<keyof BusinessForm, "autoConfirmAppointments" | "remindersEnabled" | "reminderHoursBefore">, value: string) {
     setForm((current) => (current ? { ...current, [field]: value } : current));
   }
 
@@ -450,6 +456,45 @@ export function SettingsPage() {
               </span>
             </span>
           </label>
+
+          <div className="rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                disabled={!canEdit}
+                checked={form.remindersEnabled}
+                onChange={(event) =>
+                  setForm((current) =>
+                    current ? { ...current, remindersEnabled: event.target.checked } : current,
+                  )
+                }
+              />
+              <span>
+                <span className="block text-sm font-medium text-stone-700">Recordatorios automáticos</span>
+                <span className="mt-0.5 block text-xs text-stone-500">
+                  Preparamos un recordatorio para cada cita confirmada. Si conectas WhatsApp, se envía solo; si no,
+                  aparece en Recordatorios para enviarlo con un clic.
+                </span>
+              </span>
+            </label>
+            <label className={`${labelClass} mt-3 max-w-40`}>
+              Avisar con anticipación (horas)
+              <input
+                type="number"
+                min={1}
+                max={168}
+                disabled={!canEdit || !form.remindersEnabled}
+                className={inputClass}
+                value={form.reminderHoursBefore}
+                onChange={(event) =>
+                  setForm((current) =>
+                    current ? { ...current, reminderHoursBefore: Number(event.target.value) } : current,
+                  )
+                }
+              />
+            </label>
+          </div>
 
           {canEdit ? (
             <div className="flex justify-end pt-2">

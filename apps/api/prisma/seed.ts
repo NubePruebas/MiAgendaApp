@@ -186,6 +186,28 @@ async function main(): Promise<void> {
   const paola = await createStaff("Paola", "Manicurista", ["Manicure clásico", "Uñas de gel"], 1);
   const diego = await createStaff("Diego", "Barbero", ["Corte de barbería", "Arreglo de barba"], 2);
 
+  const staffHashes = [await hashPassword(DEMO_PASSWORD), await hashPassword(DEMO_PASSWORD)];
+  await prisma.user.createMany({
+    data: [
+      {
+        businessId: business.id,
+        staffId: paola.id,
+        name: paola.name,
+        email: "paola@miagendaapp.local",
+        passwordHash: staffHashes[0]!,
+        role: "STAFF",
+      },
+      {
+        businessId: business.id,
+        staffId: diego.id,
+        name: diego.name,
+        email: "diego@miagendaapp.local",
+        passwordHash: staffHashes[1]!,
+        role: "STAFF",
+      },
+    ],
+  });
+
   const clients = new Map<string, { id: string; name: string }>();
   for (const [name, phone, email] of [
     ["Ana López", "+525511111111", "ana@ejemplo.mx"],

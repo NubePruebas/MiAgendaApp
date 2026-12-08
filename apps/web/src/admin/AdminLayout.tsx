@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { to: "/admin/disponibilidad", label: "Disponibilidad" },
   { to: "/admin/resenas", label: "Reseñas" },
   { to: "/admin/fotos", label: "Fotos" },
+  { to: "/admin/recordatorios", label: "Recordatorios" },
   { to: "/admin/configuracion", label: "Configuración" },
 ];
 
@@ -37,6 +38,10 @@ export function AdminLayout() {
 
   if (user.role === "SUPER_ADMIN") {
     return <Navigate to="/super-admin" replace />;
+  }
+
+  if (user.role === "STAFF") {
+    return <Navigate to="/staff" replace />;
   }
 
   if (user.business?.status === "SUSPENDED") {

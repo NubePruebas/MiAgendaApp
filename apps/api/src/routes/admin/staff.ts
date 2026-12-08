@@ -4,12 +4,16 @@ import type { AdminStaff, ScheduleRuleView, TimeOffView } from "@miagendaapp/sha
 import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { requireOwner } from "../../auth/session";
+import { hashPassword } from "../../auth/password";
 import { assertFound, businessIdOf, paramOf } from "./helpers";
 import { formatMinute, weekdayLabel } from "../../lib/weekdays";
 
 export const staffRouter = Router();
 
-const staffInclude = { services: { select: { serviceId: true } } } as const;
+const staffInclude = {
+  services: { select: { serviceId: true } },
+  user: { select: { email: true, active: true } },
+} as const;
 
 type StaffRow = {
   id: string;
@@ -20,6 +24,7 @@ type StaffRow = {
   active: boolean;
   sortOrder: number;
   services: { serviceId: string }[];
+  user: { email: string; active: boolean } | null;
 };
 
 function toAdminStaff(staff: StaffRow): AdminStaff {
@@ -32,6 +37,7 @@ function toAdminStaff(staff: StaffRow): AdminStaff {
     active: staff.active,
     sortOrder: staff.sortOrder,
     serviceIds: staff.services.map((link) => link.serviceId),
+    access: staff.user ? { email: staff.user.email, active: staff.user.active } : null,
   };
 }
 
@@ -143,6 +149,76 @@ staffRouter.delete("/:id", requireOwner, async (req, res) => {
   const deleted = await prisma.staff.deleteMany({ where: { id: id, businessId } });
   assertFound(deleted.count);
   res.status(204).end();
+});
+
+// ---------------------------------------------------------------------------
+// Acceso al panel del profesional
+// ---------------------------------------------------------------------------
+
+const accessSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Escribe un correo válido.").max(120),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres.").max(100).optional(),
+  active: z.boolean().optional(),
+});
+
+/** Crea el usuario STAFF ligado a un profesional del equipo. */
+staffRouter.put("/:id/access", requireOwner, async (req, res) => {
+  const businessId = businessIdOf(res);
+  const id = paramOf(req, "id");
+  const input = parse(accessSchema, req.body);
+  await assertStaff(businessId, id);
+
+  const existing = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true, staffId: true, businessId: true },
+  });
+  if (existing && existing.staffId !== id) {
+    throw new HttpError(409, "Ese correo ya está en uso por otra cuenta.");
+  }
+
+  const current = await prisma.user.findFirst({ where: { staffId: id }, select: { id: true } });
+
+  if (current) {
+    const passwordHash = input.password ? await hashPassword(input.password) : undefined;
+    await prisma.user.update({
+      where: { id: current.id },
+      data: {
+        email: input.email,
+        ...(passwordHash ? { passwordHash } : {}),
+        ...(input.active !== undefined ? { active: input.active } : {}),
+      },
+    });
+  } else {
+    if (!input.password) {
+      throw new HttpError(400, "Escribe una contraseña inicial para el acceso del profesional.");
+    }
+    const passwordHash = await hashPassword(input.password);
+    await prisma.user.create({
+      data: {
+        businessId,
+        staffId: id,
+        name: (await prisma.staff.findUniqueOrThrow({ where: { id }, select: { name: true } })).name,
+        email: input.email,
+        passwordHash,
+        role: "STAFF",
+        active: input.active ?? true,
+      },
+    });
+  }
+
+  const staff = await prisma.staff.findUniqueOrThrow({ where: { id }, include: staffInclude });
+  res.json(toAdminStaff(staff));
+});
+
+/** Quita el acceso al panel sin borrar al profesional ni sus citas. */
+staffRouter.delete("/:id/access", requireOwner, async (req, res) => {
+  const businessId = businessIdOf(res);
+  const id = paramOf(req, "id");
+  await assertStaff(businessId, id);
+
+  await prisma.user.deleteMany({ where: { staffId: id, businessId } });
+  const staff = await prisma.staff.findUniqueOrThrow({ where: { id }, include: staffInclude });
+  res.json(toAdminStaff(staff));
 });
 
 // ---------------------------------------------------------------------------

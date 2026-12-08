@@ -40,7 +40,7 @@ export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
 export const PLAN_CODES = ["FREE", "PRO"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
-export const USER_ROLES = ["OWNER", "RECEPTION", "SUPER_ADMIN"] as const;
+export const USER_ROLES = ["OWNER", "RECEPTION", "STAFF", "SUPER_ADMIN"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export type AuthBusiness = {
@@ -60,6 +60,7 @@ export type AuthUser = {
   email: string;
   role: UserRole;
   businessId: string | null;
+  staffId: string | null;
   business: AuthBusiness | null;
 };
 
@@ -87,6 +88,8 @@ export type AdminBusiness = {
   plan: PlanCode;
   status: BusinessStatus;
   autoConfirmAppointments: boolean;
+  remindersEnabled: boolean;
+  reminderHoursBefore: number;
 };
 
 export type AdminCategory = {
@@ -120,6 +123,7 @@ export type AdminStaff = {
   active: boolean;
   sortOrder: number;
   serviceIds: string[];
+  access: { email: string; active: boolean } | null;
 };
 
 export type ScheduleRuleView = {
@@ -243,6 +247,7 @@ export type PublicAppointment = {
   services: PublicAppointmentService[];
   canCancel: boolean;
   cancelDeadline: string;
+  canReschedule: boolean;
   canReview: boolean;
   review: PublicAppointmentReview | null;
 };
@@ -369,5 +374,55 @@ export type AdminAgenda = {
   timezone: string;
   businessHour: BusinessHourView | null;
   staff: AdminAgendaStaff[];
+  appointments: AdminAgendaAppointment[];
+};
+
+export const REMINDER_STATUSES = ["PENDING", "SENT", "FAILED", "SKIPPED"] as const;
+export type ReminderStatus = (typeof REMINDER_STATUSES)[number];
+
+export type AdminReminder = {
+  id: string;
+  appointmentId: string;
+  status: ReminderStatus;
+  scheduledAt: string;
+  sentAt: string | null;
+  error: string | null;
+  clientName: string;
+  clientPhone: string;
+  staffName: string;
+  startAt: string;
+  timezone: string;
+  services: string[];
+  message: string;
+  whatsappUrl: string | null;
+  cancelUrl: string | null;
+};
+
+export type RemindersResponse = {
+  reminders: AdminReminder[];
+  summary: { pending: number; sent: number; skipped: number; failed: number };
+  whatsappConfigured: boolean;
+};
+
+/** Datos que necesita el panel del profesional autenticado. */
+export type StaffProfile = {
+  staffId: string;
+  name: string;
+  title: string | null;
+  business: {
+    name: string;
+    slug: string;
+    timezone: string;
+    currency: string;
+    accentColor: string;
+  };
+  services: Array<{ id: string; name: string; durationMin: number; bufferMin: number; priceCents: number }>;
+};
+
+export type StaffAgenda = {
+  date: string;
+  timezone: string;
+  businessHour: BusinessHourView | null;
+  staff: AdminAgendaStaff | null;
   appointments: AdminAgendaAppointment[];
 };

@@ -27,6 +27,8 @@ type AvailabilityInput = {
   date: string;
   staffId?: string;
   now?: Date;
+  /** Anticipación mínima; el panel puede registrar citas para dentro de unos minutos. */
+  leadMinutes?: number;
   /** Cita que se está reprogramando: no debe bloquear sus propias horas. */
   excludeAppointmentId?: string;
 };
@@ -89,7 +91,7 @@ export async function findAvailability(input: AvailabilityInput): Promise<Availa
     now: input.now ?? new Date(),
     durationMin,
     slotStepMin: SLOT_STEP_MINUTES,
-    leadMinutes: BOOKING_MIN_LEAD_MINUTES,
+    leadMinutes: input.leadMinutes ?? BOOKING_MIN_LEAD_MINUTES,
     maxDaysAhead: BOOKING_MAX_DAYS_AHEAD,
     businessHours,
     staff: members.map((member) => ({

@@ -16,11 +16,13 @@ import { AdminLayout } from "./admin/AdminLayout";
 import { AgendaPage } from "./admin/AgendaPage";
 import { AvailabilityPage } from "./admin/AvailabilityPage";
 import { PhotosPage } from "./admin/PhotosPage";
+import { RemindersPage } from "./admin/RemindersPage";
 import { ReviewsPage } from "./admin/ReviewsPage";
 import { SchedulePage } from "./admin/SchedulePage";
 import { ServicesPage } from "./admin/ServicesPage";
 import { SettingsPage } from "./admin/SettingsPage";
 import { StaffPage } from "./admin/StaffPage";
+import { StaffPanel } from "./staff/StaffPanel";
 
 const router = createBrowserRouter([
   { path: "/", element: <HomePage /> },
@@ -29,6 +31,7 @@ const router = createBrowserRouter([
   { path: "/b/:slug", element: <PublicBookingPage /> },
   { path: "/cita/:token", element: <PublicAppointmentPage /> },
   { path: "/super-admin", element: <SuperAdminPage /> },
+  { path: "/staff", element: <StaffPanel /> },
   {
     path: "/admin",
     element: <AdminLayout />,
@@ -41,6 +44,7 @@ const router = createBrowserRouter([
       { path: "disponibilidad", element: <AvailabilityPage /> },
       { path: "resenas", element: <ReviewsPage /> },
       { path: "fotos", element: <PhotosPage /> },
+      { path: "recordatorios", element: <RemindersPage /> },
       { path: "configuracion", element: <SettingsPage /> },
     ],
   },

@@ -39,6 +39,9 @@ export function StaffPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<StaffForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [accessFor, setAccessFor] = useState<AdminStaff | null>(null);
+  const [accessForm, setAccessForm] = useState({ email: "", password: "", active: true });
+  const [savingAccess, setSavingAccess] = useState(false);
 
   async function reload() {
     try {
@@ -112,12 +115,52 @@ export function StaffPage() {
     }
   }
 
-  async function remove(member: AdminStaff) {
-    if (!window.confirm(`¿Eliminar a ${member.name} del equipo?`)) return;
+  async function remove(member: AdminStaff) {    if (!window.confirm(`¿Eliminar a ${member.name} del equipo?`)) return;
     setError(null);
     try {
       await api.delete(`/admin/staff/${member.id}`);
       setNotice("Profesional eliminado.");
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  function openAccess(member: AdminStaff) {
+    setNotice(null);
+    setError(null);
+    setAccessFor(member);
+    setAccessForm({ email: member.access?.email ?? "", password: "", active: member.access?.active ?? true });
+  }
+
+  async function saveAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessFor) return;
+    setSavingAccess(true);
+    setError(null);
+    try {
+      await api.put(`/admin/staff/${accessFor.id}/access`, {
+        email: accessForm.email,
+        ...(accessForm.password ? { password: accessForm.password } : {}),
+        active: accessForm.active,
+      });
+      setNotice(`Acceso guardado para ${accessFor.name}.`);
+      setAccessFor(null);
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingAccess(false);
+    }
+  }
+
+  async function removeAccess(member: AdminStaff) {
+    if (!window.confirm(`¿Quitar el acceso al panel de ${member.name}?`)) return;
+    setError(null);
+    try {
+      await api.delete(`/admin/staff/${member.id}/access`);
+      setNotice("Acceso eliminado.");
+      setAccessFor(null);
       await reload();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -191,6 +234,21 @@ export function StaffPage() {
                         ) : null}
                       </div>
                       <p className="truncate text-sm text-stone-500">{member.title || "Sin puesto"}</p>
+                      <p className="mt-1 text-xs">
+                        {member.access ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-semibold ${
+                              member.access.active
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {member.access.active ? "Con acceso" : "Acceso pausado"}
+                          </span>
+                        ) : (
+                          <span className="text-stone-400">Sin acceso al panel</span>
+                        )}
+                      </p>
                     </div>
                   </div>
 
@@ -220,6 +278,13 @@ export function StaffPage() {
                     </Link>
                     {canEdit ? (
                       <>
+                        <button
+                          type="button"
+                          className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                          onClick={() => openAccess(member)}
+                        >
+                          Acceso
+                        </button>
                         <button
                           type="button"
                           className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100"
@@ -341,6 +406,65 @@ export function StaffPage() {
               </button>
               <button type="submit" className={btnPrimary} disabled={saving}>
                 {saving ? "Guardando…" : "Guardar"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
+      {accessFor ? (
+        <Modal title={`Acceso de ${accessFor.name}`} onClose={() => setAccessFor(null)}>
+          <form onSubmit={saveAccess} className="space-y-4">
+            <p className="text-sm text-stone-600">
+              Con este correo y contraseña, {accessFor.name} puede entrar a <strong>/staff</strong>, ver su agenda y
+              registrar citas por teléfono.
+            </p>
+            <label className={labelClass}>
+              Correo
+              <input
+                required
+                type="email"
+                maxLength={120}
+                className={inputClass}
+                value={accessForm.email}
+                onChange={(event) => setAccessForm({ ...accessForm, email: event.target.value })}
+                placeholder="nombre@negocio.mx"
+              />
+            </label>
+            <label className={labelClass}>
+              {accessFor.access ? "Nueva contraseña (opcional)" : "Contraseña inicial"}
+              <input
+                required={!accessFor.access}
+                type="password"
+                minLength={8}
+                maxLength={100}
+                className={inputClass}
+                value={accessForm.password}
+                onChange={(event) => setAccessForm({ ...accessForm, password: event.target.value })}
+                placeholder={accessFor.access ? "Déjala vacía para conservarla" : "Mínimo 8 caracteres"}
+              />
+            </label>
+            {accessFor.access ? (
+              <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={accessForm.active}
+                  onChange={(event) => setAccessForm({ ...accessForm, active: event.target.checked })}
+                />
+                Acceso activo
+              </label>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              {accessFor.access ? (
+                <button
+                  type="button"
+                  className={btnSecondary}
+                  onClick={() => void removeAccess(accessFor)}
+                >
+                  Quitar acceso
+                </button>
+              ) : null}
+              <button type="submit" className={btnPrimary} disabled={savingAccess}>
+                {savingAccess ? "Guardando…" : "Guardar acceso"}
               </button>
             </div>
           </form>

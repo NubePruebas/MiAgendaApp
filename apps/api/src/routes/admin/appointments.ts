@@ -6,6 +6,7 @@ import { APPOINTMENT_STATUSES } from "@miagendaapp/shared";
 import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { findAvailability } from "../../availability/query";
+import { createAppointment } from "../../appointments/create";
 import { localDateString } from "../../lib/timezone";
 import { businessIdOf, paramOf } from "./helpers";
 
@@ -49,6 +50,58 @@ const STATUS_TRANSITIONS: Record<AppointmentStatus, AppointmentStatus[]> = {
   CANCELLED: [],
   NO_SHOW: ["CONFIRMED"],
 };
+
+const createSchema = z.object({
+  clientName: z.string().trim().min(2, "Escribe el nombre del cliente.").max(80),
+  clientPhone: z.string().trim().min(7, "Escribe un teléfono válido.").max(30),
+  clientEmail: z
+    .union([z.string().trim().toLowerCase().email("Escribe un correo válido.").max(120), z.literal("")])
+    .nullable()
+    .optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  serviceIds: z.array(z.string().trim().min(1)).min(1, "Elige al menos un servicio.").max(5),
+  staffId: z.string().trim().min(1, "Elige un profesional."),
+  startAt: z.coerce.date({ error: "Elige una hora válida." }),
+  status: z.enum(["PENDING", "CONFIRMED"]).optional(),
+});
+
+/** Alta manual de citas: recepción o el profesional registran una reserva por teléfono. */
+adminAppointmentsRouter.post("/", async (req, res) => {
+  const businessId = businessIdOf(res);
+  const input = parse(createSchema, req.body);
+
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { timezone: true },
+  });
+  if (!business) throw new HttpError(404, "Negocio no encontrado.");
+
+  const created = await createAppointment({
+    businessId,
+    timezone: business.timezone,
+    serviceIds: input.serviceIds,
+    staffId: input.staffId,
+    startAt: input.startAt,
+    status: input.status ?? "CONFIRMED",
+    source: "RECEPTION",
+    leadMinutes: 0,
+    client: {
+      name: input.clientName,
+      phone: input.clientPhone,
+      email: input.clientEmail,
+      notes: input.notes,
+    },
+  });
+
+  res.status(201).json({
+    id: created.id,
+    cancelToken: created.cancelToken,
+    staffId: created.staffId,
+    status: created.status,
+    startAt: created.startAt.toISOString(),
+    endAt: created.endAt.toISOString(),
+  });
+});
 
 const statusSchema = z.object({
   status: z.enum(APPOINTMENT_STATUSES, { error: "Estado inválido." }),
@@ -141,6 +194,8 @@ adminAppointmentsRouter.patch("/:id/reschedule", async (req, res) => {
     }
     throw error;
   }
+
+  await prisma.reminder.deleteMany({ where: { appointmentId: appointment.id } });
 
   res.json({ ok: true, startAt: slot.startAt.toISOString(), endAt: slot.endAt.toISOString(), staffId });
 });

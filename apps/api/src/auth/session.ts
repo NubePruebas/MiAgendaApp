@@ -13,6 +13,7 @@ export type SessionUserRow = {
   email: string;
   role: UserRole;
   businessId: string | null;
+  staffId: string | null;
   business: {
     id: string;
     name: string;
@@ -31,6 +32,7 @@ export const userSelect = {
   email: true,
   role: true,
   businessId: true,
+  staffId: true,
   active: true,
   business: {
     select: {
@@ -67,6 +69,7 @@ export function toAuthUser(row: SessionUserRow): AuthUser {
     email: row.email,
     role: row.role,
     businessId: row.businessId,
+    staffId: row.staffId,
     business: row.business,
   };
 }
@@ -146,6 +149,33 @@ export const requireBusinessUser: RequestHandler = async (req, res, next) => {
   next();
 };
 
+/** Sesión de un profesional con acceso propio al panel de staff. */
+export const requireStaff: RequestHandler = async (req, res, next) => {
+  let user = res.locals.user as AuthUser | undefined;
+  if (!user) {
+    const found = await findSessionUser(req);
+    if (!found) {
+      res.status(401).json({ error: "Inicia sesión para continuar." });
+      return;
+    }
+    user = found;
+    res.locals.user = found;
+  }
+  if (!user.businessId || !user.business) {
+    res.status(403).json({ error: "Tu cuenta no pertenece a un negocio." });
+    return;
+  }
+  if (user.business.status === "SUSPENDED") {
+    res.status(403).json({ error: "Tu negocio está suspendido. Contacta a soporte para reactivarlo." });
+    return;
+  }
+  if (user.role !== "STAFF" || !user.staffId) {
+    res.status(403).json({ error: "Esta sección es solo para profesionales del equipo." });
+    return;
+  }
+  next();
+};
+
 export const requireOwner: RequestHandler = async (req, res, next) => {
   let user = res.locals.user as AuthUser | undefined;
   if (!user) {
@@ -168,8 +198,7 @@ export const requireOwner: RequestHandler = async (req, res, next) => {
   next();
 };
 
-export const requireSuperAdmin: RequestHandler = async (req, res, next) => {
-  let user = res.locals.user as AuthUser | undefined;
+export const requireSuperAdmin: RequestHandler = async (req, res, next) => {  let user = res.locals.user as AuthUser | undefined;
   if (!user) {
     const found = await findSessionUser(req);
     if (!found) {

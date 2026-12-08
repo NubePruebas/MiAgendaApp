@@ -20,7 +20,9 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 8 completada:** panel de plataforma para super-admin con activación, suspensión y asignación de planes.
 
-La v1 queda completa. Próximos pasos posibles: recordatorios automáticos y pagos en línea.
+**Mejoras v1 completadas:** panel del profesional con acceso propio y alta de citas por teléfono, subida de fotos desde el dispositivo, recordatorios automáticos por WhatsApp y reprogramación desde el enlace del cliente.
+
+Próximos pasos posibles: pagos en línea y recordatorios por correo/SMS.
 
 📘 **Guía de uso con capturas:** [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
 
@@ -50,12 +52,24 @@ La API queda en http://localhost:3001 y su healthcheck en http://localhost:3001/
 
 Si el puerto 5173 está ocupado, Vite usa el siguiente (5174, 5175…).
 
+### Variables opcionales (API)
+
+| Variable | Para qué |
+|---|---|
+| `APP_URL` | URL pública usada en los enlaces de recordatorios (por defecto `http://localhost:5173`) |
+| `WHATSAPP_API_TOKEN` | Token de WhatsApp Cloud API (Meta) |
+| `WHATSAPP_PHONE_NUMBER_ID` | ID del número emisor de WhatsApp Cloud API |
+
+Sin las dos variables de WhatsApp, los recordatorios quedan pendientes para envío manual desde el panel.
+
 ## Cuentas de ejemplo (solo desarrollo)
 
 | Quién | Correo | Contraseña |
 |---|---|---|
 | Dueña del negocio demo | `mariana@miagendaapp.local` | `demo1234` |
 | Recepción | `recepcion@miagendaapp.local` | `demo1234` |
+| Profesional (Paola) | `paola@miagendaapp.local` | `demo1234` |
+| Profesional (Diego) | `diego@miagendaapp.local` | `demo1234` |
 | Super-admin | `admin@miagendaapp.local` | `admin1234` |
 
 El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios, equipo, horarios, clientes y citas de ejemplo.
@@ -64,14 +78,14 @@ El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios
 
 - Sesión con cookie httpOnly; el token se guarda hasheado (SHA-256).
 - Contraseñas con `scrypt` y salt aleatorio.
-- Roles: `OWNER`, `RECEPTION`, `SUPER_ADMIN`.
+- Roles: `OWNER`, `RECEPTION`, `STAFF`, `SUPER_ADMIN`.
 - Auto-registro de negocios en `POST /api/auth/register`.
 - Panel del negocio protegido en `/admin`; landing en `/`.
 - Panel de plataforma en `/super-admin`, solo para `SUPER_ADMIN`.
 
 ## Panel de administración (Fase 3)
 
-Rutas del panel: `/admin` (inicio), `/admin/agenda`, `/admin/servicios`, `/admin/equipo`, `/admin/horarios`, `/admin/disponibilidad`, `/admin/resenas`, `/admin/fotos` y `/admin/configuracion`.
+Rutas del panel: `/admin` (inicio), `/admin/agenda`, `/admin/servicios`, `/admin/equipo`, `/admin/horarios`, `/admin/disponibilidad`, `/admin/resenas`, `/admin/fotos`, `/admin/recordatorios` y `/admin/configuracion`. Los profesionales con acceso entran a `/staff`.
 
 API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 
@@ -82,12 +96,14 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Categorías | `GET/POST /api/admin/categories`, `PATCH/DELETE /api/admin/categories/:id` |
 | Servicios | `GET/POST /api/admin/services`, `PATCH/DELETE /api/admin/services/:id` |
 | Equipo | `GET/POST /api/admin/staff`, `PATCH/DELETE /api/admin/staff/:id` |
+| Acceso del profesional | `PUT/DELETE /api/admin/staff/:id/access` |
 | Horario | `GET/PUT /api/admin/staff/:id/schedule` |
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
-| Citas | `GET /api/admin/appointments/pending`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
+| Citas | `GET /api/admin/appointments/pending`, `POST /api/admin/appointments`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
 | Agenda | `GET /api/admin/agenda?date=YYYY-MM-DD&staffId=…`, `GET /api/admin/agenda/availability?date=…&appointmentId=…` |
 | Reseñas | `GET /api/admin/reviews`, `PATCH/DELETE /api/admin/reviews/:id` |
-| Fotos | `GET/POST /api/admin/photos`, `PATCH/DELETE /api/admin/photos/:id` |
+| Fotos | `GET/POST /api/admin/photos`, `POST /api/admin/photos/upload`, `PATCH/DELETE /api/admin/photos/:id` |
+| Recordatorios | `GET /api/admin/reminders`, `POST /api/admin/reminders/:id/send`, `POST /api/admin/reminders/:id/mark-sent` |
 
 El dueño edita; recepción solo consulta. Los borrados con datos históricos se bloquean y se sugiere archivar/desactivar.
 
@@ -127,6 +143,34 @@ La agenda del panel vive en `/admin/agenda`. Muestra una columna por profesional
 - Reprogramación con las mismas reglas de disponibilidad, excluyendo la cita que se está moviendo para que no se bloquee a sí misma.
 - Dueño y recepción pueden operar la agenda; la configuración del negocio sigue siendo solo del dueño.
 
+## Panel del profesional
+
+Cada profesional puede tener una cuenta con rol `STAFF` ligada a su registro de equipo. El dueño crea o pausa ese acceso desde **Equipo → Acceso**.
+
+API bajo `/api/staff` (solo para el profesional autenticado):
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /api/staff/profile` | Datos del negocio y servicios que realiza |
+| `GET /api/staff/agenda?date=YYYY-MM-DD` | Su agenda del día |
+| `GET /api/staff/availability?date=…&serviceIds=…` | Huecos reales, sin la anticipación mínima de 1 hora |
+| `POST /api/staff/appointments` | Registra una cita tomada por teléfono |
+| `PATCH /api/staff/appointments/:id/status` | Confirma, completa, cancela o marca no-show |
+| `PATCH /api/staff/appointments/:id/reschedule` | Mueve la cita a otro hueco |
+
+La vista vive en `/staff`. Un profesional no puede operar citas de otros ni editar catálogo, horarios o configuración.
+
+## Recordatorios
+
+La API genera un `Reminder` por cada cita confirmada según `remindersEnabled` y `reminderHoursBefore` del negocio. Un ciclo cada 10 minutos:
+
+1. Crea los recordatorios que faltan.
+2. Omite los de citas canceladas, completadas o no-show.
+3. Envía por WhatsApp Cloud API si existen `WHATSAPP_API_TOKEN` y `WHATSAPP_PHONE_NUMBER_ID`.
+4. Si no hay credenciales, los deja `PENDING` con enlace `wa.me` para envío manual.
+
+La pantalla `/admin/recordatorios` muestra resumen, mensaje prellenado, enlace de WhatsApp, “marcar enviado” y envío automático cuando está configurado. `APP_URL` se usa para el enlace del cliente dentro del mensaje.
+
 ## Reserva pública (Fase 5)
 
 La página pública vive en `/b/:slug`. El cliente elige servicios, profesional (o “cualquiera disponible”), fecha y hora, y confirma como invitado con nombre y teléfono. El enlace de la cita confirmada es `/cita/:token`.
@@ -136,6 +180,8 @@ La página pública vive en `/b/:slug`. El cliente elige servicios, profesional 
 | `POST /api/public/b/:slug/appointments` | Crea la cita y devuelve su token |
 | `GET /api/public/appointments/:token` | Consulta la cita sin cuenta |
 | `POST /api/public/appointments/:token/cancel` | Cancela hasta 24 h antes |
+| `GET /api/public/appointments/:token/availability?date=…` | Huecos para reprogramar, excluyendo la propia cita |
+| `POST /api/public/appointments/:token/reschedule` | Cambia fecha y hora conservando al profesional |
 
 Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita solapes. La cita guarda una foto de los servicios, precios y duración. Si el negocio o algún servicio requieren aprobación, queda `PENDING` y bloquea el horario hasta que el dueño responda. La pantalla de la cita incluye un botón de WhatsApp con mensaje prellenado.
 
@@ -144,7 +190,7 @@ Al confirmar se vuelve a validar el hueco y la restricción de PostgreSQL evita 
 - Solo se puede reseñar una cita con estado `COMPLETED` y una sola vez por cita.
 - Las reseñas nuevas quedan pendientes; el dueño las publica u oculta desde `/admin/resenas` (también puede eliminarlas).
 - La página pública muestra promedio, total y hasta 30 reseñas publicadas, con nombre abreviado del cliente.
-- Las fotos se administran en `/admin/fotos` como enlaces a imágenes, con descripción y orden. La galería aparece en la página pública.
+- Las fotos se administran en `/admin/fotos`: se pueden subir archivos PNG/JPG/WebP de hasta 2 MB o pegar enlaces, con descripción y orden. La galería aparece en la página pública.
 - `POST /api/public/appointments/:token/review` recibe `rating` (1–5) y `comment` opcional.
 
 ## PWA (Fase 7)

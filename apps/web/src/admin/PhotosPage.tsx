@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AdminPhoto } from "@miagendaapp/shared";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -31,6 +31,8 @@ export function PhotosPage() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -123,18 +125,62 @@ export function PhotosPage() {
     }
   }
 
+  async function upload(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      setError("La imagen es demasiado grande. Usa una de menos de 2 MB.");
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const image = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+        reader.readAsDataURL(file);
+      });
+      const created = await api.post<AdminPhoto>("/admin/photos/upload", { image });
+      setPhotos((current) => [...current, created]);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
   if (loading) return <Loading />;
 
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="Fotos"
-        description="Muestra tu espacio y tu trabajo en la página pública. Usa enlaces a imágenes (por ejemplo de tu sitio o red social)."
+        description="Muestra tu espacio y tu trabajo en la página pública. Sube fotos desde tu dispositivo o pega el enlace de una imagen."
         action={
           canEdit ? (
-            <button type="button" onClick={openCreate} className={btnPrimary}>
-              Agregar foto
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void upload(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={uploading}
+                className={btnSecondary}
+              >
+                {uploading ? "Subiendo…" : "Subir foto"}
+              </button>
+              <button type="button" onClick={openCreate} className={btnPrimary}>
+                Agregar enlace
+              </button>
+            </div>
           ) : undefined
         }
       />

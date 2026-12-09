@@ -145,10 +145,20 @@ El mismo login sirve para los tres roles. El super-admin es redirigido automáti
 Resumen de un vistazo:
 
 - Servicios activos, profesionales y categorías.
-- Enlace a la **página pública** para compartirla.
+- Tu **página pública** con **código QR listo para compartir**.
 - Plan actual.
 - **Solicitudes pendientes**: aquí aparecen las citas que necesitan aprobación.
 - Primeros pasos para negocios nuevos.
+
+**Compartir el QR de reservas:** en Inicio, la tarjeta “Comparte tu QR y reservan solos” genera el código automáticamente.
+
+1. **Imprimir cartel**: abre una hoja lista para pegar en recepción o en el espejo.
+2. **Compartir QR**: en el teléfono lo manda como imagen por WhatsApp; en la computadora comparte el enlace.
+3. **Copiar enlace** y **Descargar QR (PNG)** para usarlo en redes o en un diseño propio.
+
+El QR apunta siempre a `https://tu-dominio/b/tu-negocio`, la misma página donde el cliente elige servicio, profesional, día y hora.
+
+**Ojo:** si abres el panel en `localhost`, el QR apuntaría a `localhost` y no serviría desde otro teléfono. Genera el QR desde la URL pública (HTTPS).
 
 ---
 

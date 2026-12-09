@@ -11,6 +11,7 @@ import type {
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDateTime } from "../lib/format";
+import { BookingQrCard } from "./BookingQrCard";
 import { Banner, Loading } from "./ui";
 
 type Counts = { categories: number; services: number; staff: number; profileDone: boolean; scheduleDone: boolean };
@@ -21,6 +22,7 @@ export function AdminHomePage() {
   const firstName = user?.name.split(" ")[0] ?? "";
 
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [businessData, setBusinessData] = useState<AdminBusiness | null>(null);
   const [pending, setPending] = useState<AdminAppointmentSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function AdminHomePage() {
           api.get<AdminAppointmentSummary[]>("/admin/appointments/pending").catch(() => []),
         ]);
         setPending(nextPending);
+        setBusinessData(businessData);
         setCounts({
           categories: categories.length,
           services: services.filter((service) => service.active).length,
@@ -130,31 +133,22 @@ export function AdminHomePage() {
             </Link>
           </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <section className="rounded-2xl border border-stone-200 bg-white p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-stone-500">Tu página pública</p>
-                  <p className="mt-1 font-mono text-sm text-brand-700">/b/{business?.slug}</p>
-                </div>
-                <Link
-                  to={`/b/${business?.slug}`}
-                  className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-                >
-                  Abrir →
-                </Link>
-              </div>
-              <p className="mt-3 text-sm text-stone-600">
-                Ya puedes compartir este enlace para que tus clientes reserven en línea.
-              </p>
-            </section>
+          <div className="mt-4">
+            <BookingQrCard
+              name={businessData?.name ?? business?.name ?? "Mi negocio"}
+              slug={businessData?.slug ?? business?.slug ?? ""}
+              logoUrl={businessData?.logoUrl}
+              accentColor={businessData?.accentColor}
+            />
 
-            <section className="rounded-2xl border border-stone-200 bg-white p-6">
-              <p className="text-sm font-semibold text-stone-500">Plan actual</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight">
-                {business?.plan === "PRO" ? "Pro" : "Gratis"}
-              </p>
-              <p className="mt-2 text-sm text-stone-600">
+            <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-5">
+              <div className="flex items-baseline gap-2">
+                <p className="text-sm font-semibold text-stone-500">Plan actual</p>
+                <p className="text-lg font-semibold tracking-tight">
+                  {business?.plan === "PRO" ? "Pro" : "Gratis"}
+                </p>
+              </div>
+              <p className="text-sm text-stone-600">
                 Etapa de lanzamiento: todas las funciones incluidas sin costo.
               </p>
             </section>

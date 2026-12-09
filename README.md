@@ -22,6 +22,8 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Mejoras v1 completadas:** panel del profesional con acceso propio y alta de citas por teléfono, subida de fotos desde el dispositivo, recordatorios automáticos por WhatsApp y reprogramación desde el enlace del cliente.
 
+**Compartir con QR:** cada negocio genera desde Inicio el código QR de su página de reservas, con opciones de imprimir cartel, compartir la imagen y descargarla en PNG.
+
 Próximos pasos posibles: pagos en línea y recordatorios por correo/SMS.
 
 📘 **Guía de uso con capturas:** [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [versión PDF](docs/TUTORIAL.pdf)

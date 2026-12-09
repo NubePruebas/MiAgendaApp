@@ -1,11 +1,7 @@
-# Arranca MiAgendaApp en modo producción (como si estuviera desplegada)
-# y publica un dominio HTTPS gratuito con Cloudflare Tunnel.
-#
+# Prepara y arranca MiAgendaApp en modo producción, SIN ventanas.
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -SkipBuild
-#
-# La URL gratuita cambia cada vez que se reinicia el túnel.
 param(
   [switch]$SkipBuild,
   [switch]$SkipMigrate
@@ -18,8 +14,8 @@ Set-Location $root
 $port = 3001
 $tools = Join-Path $root ".tools"
 $cloudflared = Join-Path $tools "cloudflared.exe"
-$tunnelLog = Join-Path $tools "tunnel.log"
 $envFile = Join-Path $root "apps\api\.env"
+$startHidden = Join-Path $root "scripts\start-hidden.vbs"
 
 New-Item -ItemType Directory -Force -Path $tools | Out-Null
 
@@ -28,15 +24,19 @@ if (-not (Test-Path $cloudflared)) {
   Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile $cloudflared -UseBasicParsing
 }
 
-# --- Detener procesos previos ---
+# --- Detener lo que esté corriendo (incluido el supervisor oculto) ---
 Write-Host "Deteniendo instancias anteriores..." -ForegroundColor Cyan
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+  Where-Object { $_.CommandLine -match 'run-hidden\.ps1' } |
+  ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch { } }
+
 $conn = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($conn) {
   taskkill /F /T /PID $conn.OwningProcess 2>$null | Out-Null
   Start-Sleep -Seconds 2
 }
 Get-Process cloudflared -ErrorAction SilentlyContinue | ForEach-Object {
-  try { $_ | Stop-Process -Force -ErrorAction Stop } catch { Write-Host "  (no se pudo detener cloudflared $($_.Id), se ignora)" -ForegroundColor DarkYellow }
+  try { $_ | Stop-Process -Force -ErrorAction Stop } catch { }
 }
 Start-Sleep -Seconds 1
 
@@ -54,74 +54,46 @@ if (-not $SkipBuild) {
   npm run build
 }
 
-# --- Túnel HTTPS gratuito ---
-Write-Host "Abriendo túnel HTTPS..." -ForegroundColor Cyan
-$url = $null
-for ($attempt = 1; $attempt -le 3 -and -not $url; $attempt++) {
-  Remove-Item $tunnelLog -ErrorAction SilentlyContinue
-  Start-Process -FilePath $cloudflared `
-    -ArgumentList "tunnel --url http://127.0.0.1:$port --no-autoupdate" `
-    -WorkingDirectory $root `
-    -WindowStyle Hidden `
-    -RedirectStandardError $tunnelLog `
-    -RedirectStandardOutput (Join-Path $tools "tunnel.out.log") | Out-Null
-
-  for ($i = 0; $i -lt 30; $i++) {
-    Start-Sleep -Seconds 2
-    if (-not (Test-Path $tunnelLog)) { continue }
-    $match = Select-String -Path $tunnelLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches -ErrorAction SilentlyContinue
-    if ($match) {
-      $url = ($match.Matches | Select-Object -First 1).Value
-      break
-    }
-    if (Select-String -Path $tunnelLog -Pattern '429|failed' -Quiet -ErrorAction SilentlyContinue) { break }
-  }
-
-  if (-not $url) {
-    Write-Host "  Intento $attempt sin URL (Cloudflare puede estar limitando). Reintentando..." -ForegroundColor DarkYellow
-    Get-Process cloudflared -ErrorAction SilentlyContinue | ForEach-Object {
-      try { $_ | Stop-Process -Force -ErrorAction Stop } catch { }
-    }
-    Start-Sleep -Seconds 25
-  }
+# --- Acceso directo en la carpeta de Inicio (arranque sin ventanas al iniciar sesión) ---
+$startup = [Environment]::GetFolderPath("Startup")
+$shortcut = Join-Path $startup "MiAgendaApp.lnk"
+if (-not (Test-Path $shortcut)) {
+  $ws = New-Object -ComObject WScript.Shell
+  $lnk = $ws.CreateShortcut($shortcut)
+  $lnk.TargetPath = "C:\Windows\System32\wscript.exe"
+  $lnk.Arguments = "`"$startHidden`""
+  $lnk.WorkingDirectory = Join-Path $root "scripts"
+  $lnk.WindowStyle = 7
+  $lnk.Description = "MiAgendaApp (sin ventanas)"
+  $lnk.Save()
+  Write-Host "Acceso directo de inicio creado." -ForegroundColor Cyan
 }
-if (-not $url) { throw "No se pudo obtener la URL del túnel. Espera unos minutos y vuelve a ejecutar el script." }
-Write-Host "Dominio asignado: $url" -ForegroundColor Green
 
-# --- Guardar APP_URL y arrancar la API ---
-$envLines = Get-Content $envFile
-if ($envLines -match '^APP_URL=') {
-  $envLines = $envLines -replace '^APP_URL=.*', "APP_URL=$url"
-} else {
-  $envLines += "APP_URL=$url"
-}
-Set-Content -Path $envFile -Value $envLines -Encoding utf8
+# --- Arrancar el supervisor oculto ---
+Write-Host "Arrancando la app en segundo plano..." -ForegroundColor Cyan
+Start-Process -FilePath "C:\Windows\System32\wscript.exe" -ArgumentList "`"$startHidden`"" -WindowStyle Hidden
 
-Write-Host "Arrancando la app..." -ForegroundColor Cyan
-Remove-Item (Join-Path $root "prod.log") -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $root "prod.err.log") -ErrorAction SilentlyContinue
-Start-Process -FilePath "C:\Program Files\nodejs\npm.cmd" `
-  -ArgumentList "start" `
-  -WorkingDirectory (Join-Path $root "apps\api") `
-  -WindowStyle Hidden `
-  -RedirectStandardOutput (Join-Path $root "prod.log") `
-  -RedirectStandardError (Join-Path $root "prod.err.log") | Out-Null
-
+# --- Esperar a que responda ---
 $ok = $false
-for ($i = 0; $i -lt 20; $i++) {
+for ($i = 0; $i -lt 60; $i++) {
   Start-Sleep -Seconds 2
   try {
     $health = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/health" -TimeoutSec 5
     if ($health.database -eq "up") { $ok = $true; break }
   } catch { }
 }
+if (-not $ok) { throw "La API no respondió. Revisa .tools\supervisor.log y prod.log" }
 
-if (-not $ok) { throw "La API no respondió. Revisa prod.log y prod.err.log" }
-
+$url = (Select-String -Path $envFile -Pattern '^APP_URL=(.*)$').Matches.Groups[1].Value
+if (-not $url -or $url -like "*pendiente*" -or $url -like "*cambia*") {
+  Write-Host "La app está corriendo, pero el túnel aún no tiene URL. Revisa .tools\supervisor.log" -ForegroundColor Yellow
+} else {
+  Write-Host ""
+  Write-Host "MiAgendaApp está publicada (sin ventanas)." -ForegroundColor Green
+  Write-Host "  Página pública:  $url/b/estetica-mariana"
+  Write-Host "  Login:          $url/login"
+  Write-Host "  Panel:          $url/admin"
+}
 Write-Host ""
-Write-Host "MiAgendaApp está publicada." -ForegroundColor Green
-Write-Host "  Página pública:  $url/b/estetica-mariana"
-Write-Host "  Login:          $url/login"
-Write-Host "  Panel:          $url/admin"
-Write-Host ""
+Write-Host "El supervisor queda en segundo plano y se reinicia solo." -ForegroundColor DarkGray
 Write-Host "Para apagarla: powershell -ExecutionPolicy Bypass -File scripts\stop.ps1" -ForegroundColor DarkGray

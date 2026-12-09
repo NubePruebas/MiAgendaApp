@@ -71,11 +71,14 @@ Para dejar la app **como si estuviera desplegada**, con un dominio HTTPS real y 
 powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 ```
 
-El script enciende la base, aplica migraciones, compila, abre un túnel de Cloudflare y arranca la app en modo producción. Al terminar imprime la URL pública, por ejemplo `https://algo-random.trycloudflare.com`.
+El script enciende la base, aplica migraciones, compila, abre un túnel de Cloudflare y arranca la app en modo producción **sin ventanas de consola**. Al terminar imprime la URL pública, por ejemplo `https://algo-random.trycloudflare.com`.
 
-- Esa URL **cambia cada vez que se reinicia el túnel** (modo gratuito sin cuenta).
+- Un **supervisor oculto** mantiene vivos la API y el túnel, y los reinicia solo si se caen. Cerrar cualquier ventana de `cmd` ya no apaga la app.
+- Esa URL **cambia cada vez que se reinicia el túnel** (modo gratuito sin cuenta). El supervisor actualiza `APP_URL` solo.
+- Arranca al iniciar sesión con el acceso directo **MiAgendaApp** de la carpeta de Inicio.
 - Para apagarla: `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1`.
 - Para respaldar base y fotos: `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1`.
+- Actividad del supervisor: `.tools\supervisor.log`.
 
 Guía completa (dominio propio, arranque automático, respaldos y checklist de producción): [`docs/DEPLOY.md`](docs/DEPLOY.md).
 

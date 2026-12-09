@@ -85,19 +85,30 @@ Caddy obtiene y renueva el certificado solo. Requiere IP pública fija o DNS din
 
 ---
 
-## 3. Arranque automático al encender la PC
+## 3. Arranque automático sin ventanas (Windows)
 
-La forma más simple en Windows es el **Programador de tareas**:
+> **Por qué:** si la app se lanza desde una ventana de `cmd`, Windows la ata a esa consola. Al cerrar la ventana, el sistema termina también el proceso (npm → node) y la app se cae. Por eso ahora se usa un supervisor oculto.
 
-1. Abre “Programador de tareas” → “Crear tarea básica”.
-2. Nombre: `MiAgendaApp`.
-3. Desencadenador: **Al iniciar sesión** (o “Al iniciar el equipo”, con la cuenta que tenga Docker).
-4. Acción: **Iniciar un programa**.
-   - Programa: `powershell.exe`
-   - Argumentos: `-WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Proyectos\miagendaapp\scripts\deploy.ps1" -SkipBuild`
-   - Iniciar en: `C:\Proyectos\miagendaapp`
-5. Marca “Ejecutar con los privilegios más altos” si Docker lo requiere.
-6. En Docker Desktop, activa “Start Docker Desktop when you sign in”.
+Esta PC ya quedó configurada así:
+
+- `scripts\start-hidden.vbs` lanza `scripts\run-hidden.ps1` **sin ninguna ventana**.
+- El supervisor mantiene vivos la API y el túnel, actualiza `APP_URL` cuando cambia la URL y reinicia lo que se caiga.
+- Hay un acceso directo **`MiAgendaApp`** en la carpeta de **Inicio** de Windows (`shell:startup`), así arranca solo al iniciar sesión.
+- Registro de actividad: `.tools\supervisor.log`.
+
+Para arrancarlo a mano: doble clic en `scripts\start-hidden.vbs`.
+Para detenerlo: `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1`.
+
+También puedes usar el **Programador de tareas** con la misma acción:
+
+1. “Crear tarea básica” → Nombre: `MiAgendaApp`.
+2. Desencadenador: **Al iniciar sesión**.
+3. Acción: **Iniciar un programa**.
+   - Programa: `C:\Windows\System32\wscript.exe`
+   - Argumentos: `"C:\Proyectos\miagendaapp\scripts\start-hidden.vbs"`
+4. En Docker Desktop, activa “Start Docker Desktop when you sign in”.
+
+**Límite de este modo:** arranca cuando el usuario inicia sesión. Si el equipo se reinicia y nadie entra, la app no levanta. Para un servidor de verdad usa un **servicio de Windows** (NSSM/WinSW) o, mejor, el despliegue Linux con `systemd` (sección 7).
 
 Para producción estable, cambia el túnel rápido por el túnel con nombre de la sección 2; así la URL no cambia en cada arranque.
 

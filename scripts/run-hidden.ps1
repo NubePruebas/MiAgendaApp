@@ -28,6 +28,11 @@ function Set-AppUrl([string]$url) {
   [System.IO.File]::WriteAllText($envFile, ($lines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
 }
 
+function Test-Port {
+  $conn = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
+  return [bool]$conn
+}
+
 function Test-Api {
   try {
     $r = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/health" -TimeoutSec 4
@@ -97,15 +102,34 @@ $currentUrl = (Select-String -Path $envFile -Pattern '^APP_URL=(.*)$').Matches.G
 if ($currentUrl -like "*pendiente*" -or $currentUrl -like "*cambia*") { $currentUrl = $null }
 $lastTunnelTry = [datetime]::MinValue
 $tunnelFailures = 0
+$apiFailures = 0
 
 while ($true) {
   if (-not (Test-Api)) {
-    Write-Log "La API no responde; reiniciando."
-    Start-Api
-    for ($i = 0; $i -lt 20; $i++) {
-      Start-Sleep -Seconds 2
-      if (Test-Api) { break }
+    $apiFailures++
+    if (-not (Test-Port)) {
+      # La API no está escuchando: hay que levantarla.
+      Write-Log "La API no está escuchando; reiniciando."
+      Start-Api
+      $apiFailures = 0
+      for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Seconds 2
+        if (Test-Api) { break }
+      }
+    } elseif ($apiFailures -ge 4) {
+      # Escucha pero no responde sano (por ejemplo, base aún arrancando): reinicio tras 1 minuto.
+      Write-Log "La API no responde sanamente; reiniciando."
+      Start-Api
+      $apiFailures = 0
+      for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Seconds 2
+        if (Test-Api) { break }
+      }
+    } else {
+      Write-Log "La API aún no está lista (intento $apiFailures/4); espero."
     }
+  } else {
+    $apiFailures = 0
   }
 
   $tunnel = Get-TunnelProcess

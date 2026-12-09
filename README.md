@@ -61,6 +61,22 @@ Si el puerto 5173 está ocupado, Vite usa el siguiente (5174, 5175…).
 
 Para clientes reales fuera de la red, publica la app con HTTPS y define `APP_URL` con esa dirección; los enlaces de cita y los recordatorios usarán esa URL.
 
+## Publicar en esta PC (dominio HTTPS gratuito)
+
+Para dejar la app **como si estuviera desplegada**, con un dominio HTTPS real y sin tocar el módem:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
+```
+
+El script enciende la base, aplica migraciones, compila, abre un túnel de Cloudflare y arranca la app en modo producción. Al terminar imprime la URL pública, por ejemplo `https://algo-random.trycloudflare.com`.
+
+- Esa URL **cambia cada vez que se reinicia el túnel** (modo gratuito sin cuenta).
+- Para apagarla: `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1`.
+- Para respaldar base y fotos: `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1`.
+
+Guía completa (dominio propio, arranque automático, respaldos y checklist de producción): [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ### Variables opcionales (API)
 
 | Variable | Para qué |
@@ -274,8 +290,8 @@ La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restr
 | `npm run typecheck` | Revisa tipos en todos los paquetes |
 | `npm run db:up` | Enciende PostgreSQL en Docker |
 | `npm run db:down` | Apaga PostgreSQL |
-| `npm run db:migrate` | Crea/aplica migraciones de Prisma |
-| `npm run db:seed` | Carga datos de ejemplo |
+| `npm run db:migrate` | Crea/aplica migraciones de Prisma (desarrollo) |
+| `npm run db:deploy` | Aplica migraciones pendientes (producción, sin borrar datos) || `npm run db:seed` | Carga datos de ejemplo |
 | `npm run db:studio` | Abre Prisma Studio |
 
 ## Estructura

@@ -1,5 +1,8 @@
 node_modules/
 dist/
+.tools/
+backups/
+apps/api/.env.development
 .env
 *.log
 .DS_Store

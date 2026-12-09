@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: miagendaapp
       POSTGRES_DB: miagendaapp
     ports:
-      - "5434:5432"
+      # Solo accesible desde esta PC, no desde la red local.
+      - "127.0.0.1:5434:5432"
     volumes:
       - miagendaapp-db:/var/lib/postgresql/data
 

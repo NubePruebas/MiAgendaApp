@@ -23,6 +23,8 @@ Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenad
 
 **Para probar desde tu teléfono:** conecta el teléfono a la misma red Wi-Fi y abre `http://IP-DE-TU-PC:5174` (la IP la ves con `ipconfig`). Todos los roles entran por `/login`; el sistema los manda a su panel según su cuenta (dueño/recepción a `/admin`, profesional a `/staff`).
 
+**Si la app está publicada:** usa la URL HTTPS que imprime `scripts\deploy.ps1` (por ejemplo `https://algo-random.trycloudflare.com`) y cambia `localhost:5174` por esa dirección en todas las rutas de la tabla. En modo producción el login **solo funciona por HTTPS**. Detalles en [`DEPLOY.md`](./DEPLOY.md).
+
 ### Cuentas demo
 
 | Rol | Correo | Contraseña | Entra a |

@@ -276,7 +276,7 @@ export function StaffPanel() {
                       type="button"
                       disabled={busyId === appointment.id}
                       onClick={() => void changeStatus(appointment, "CONFIRMED")}
-                      className="rounded-lg bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
                     >
                       Confirmar
                     </button>
@@ -287,7 +287,7 @@ export function StaffPanel() {
                         type="button"
                         disabled={busyId === appointment.id}
                         onClick={() => void changeStatus(appointment, "COMPLETED")}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
                       >
                         Completar
                       </button>
@@ -295,7 +295,7 @@ export function StaffPanel() {
                         type="button"
                         disabled={busyId === appointment.id}
                         onClick={() => void changeStatus(appointment, "NO_SHOW")}
-                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-600 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-600 disabled:opacity-60"
                       >
                         No asistió
                       </button>
@@ -307,7 +307,7 @@ export function StaffPanel() {
                         type="button"
                         disabled={busyId === appointment.id}
                         onClick={() => setRescheduling(appointment)}
-                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-600 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-600 disabled:opacity-60"
                       >
                         Mover
                       </button>
@@ -315,7 +315,7 @@ export function StaffPanel() {
                         type="button"
                         disabled={busyId === appointment.id}
                         onClick={() => void changeStatus(appointment, "CANCELLED")}
-                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"
                       >
                         Cancelar
                       </button>
@@ -323,7 +323,7 @@ export function StaffPanel() {
                   ) : null}
                   <a
                     href={`tel:${appointment.client.phone.replace(/[^\d+]/g, "")}`}
-                    className="rounded-lg px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                    className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
                   >
                     Llamar
                   </a>
@@ -331,7 +331,7 @@ export function StaffPanel() {
                     href={whatsappUrl(appointment.client.phone) ?? "#"}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                    className="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
                   >
                     WhatsApp
                   </a>

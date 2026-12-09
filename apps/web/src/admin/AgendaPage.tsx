@@ -436,6 +436,7 @@ export function AgendaPage() {
           appointment={selected}
           timezone={agenda?.timezone ?? timezone}
           busy={busy}
+          error={error}
           onClose={() => setSelected(null)}
           onStatus={changeStatus}
           onRescheduled={() => {
@@ -607,6 +608,7 @@ function AppointmentDetail({
   appointment,
   timezone,
   busy,
+  error,
   onClose,
   onStatus,
   onRescheduled,
@@ -614,6 +616,7 @@ function AppointmentDetail({
   appointment: AdminAgendaAppointment;
   timezone: string;
   busy: boolean;
+  error: string | null;
   onClose: () => void;
   onStatus: (status: AppointmentStatus) => void;
   onRescheduled: () => void;
@@ -637,6 +640,7 @@ function AppointmentDetail({
   return (
     <Modal title="Detalle de la cita" onClose={onClose}>
       <div className="space-y-4">
+        {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>{meta.label}</span>
           <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">

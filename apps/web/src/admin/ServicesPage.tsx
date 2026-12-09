@@ -81,11 +81,13 @@ export function ServicesPage() {
 
   function openNewService() {
     setNotice(null);
+    setError(null);
     setServiceForm({ ...emptyService, categoryId: categories[0]?.id ?? "" });
   }
 
   function openEditService(service: AdminService) {
     setNotice(null);
+    setError(null);
     setServiceForm({
       id: service.id,
       name: service.name,
@@ -243,7 +245,10 @@ export function ServicesPage() {
               <button
                 type="button"
                 className="text-sm font-semibold text-brand-700 hover:underline"
-                onClick={() => setCategoryForm({ name: "", active: true })}
+                onClick={() => {
+                  setError(null);
+                  setCategoryForm({ name: "", active: true });
+                }}
               >
                 + Añadir
               </button>
@@ -271,7 +276,10 @@ export function ServicesPage() {
                     <button
                       type="button"
                       className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-500 hover:bg-white"
-                      onClick={() => setCategoryForm({ id: category.id, name: category.name, active: category.active })}
+                      onClick={() => {
+                        setError(null);
+                        setCategoryForm({ id: category.id, name: category.name, active: category.active });
+                      }}
                     >
                       Editar
                     </button>
@@ -342,6 +350,7 @@ export function ServicesPage() {
       {serviceForm ? (
         <Modal title={serviceForm.id ? "Editar servicio" : "Nuevo servicio"} onClose={() => setServiceForm(null)}>
           <form onSubmit={saveService} className="space-y-4">
+            {error ? <Banner tone="error">{error}</Banner> : null}
             <label className={labelClass}>
               Nombre
               <input
@@ -493,6 +502,7 @@ export function ServicesPage() {
       {categoryForm ? (
         <Modal title={categoryForm.id ? "Editar categoría" : "Nueva categoría"} onClose={() => setCategoryForm(null)}>
           <form onSubmit={saveCategory} className="space-y-4">
+            {error ? <Banner tone="error">{error}</Banner> : null}
             <label className={labelClass}>
               Nombre
               <input

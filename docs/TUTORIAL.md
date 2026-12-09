@@ -21,6 +21,8 @@ Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenad
 | Panel del profesional | http://localhost:5174/staff |
 | Panel de plataforma | http://localhost:5174/super-admin |
 
+**Para probar desde tu teléfono:** conecta el teléfono a la misma red Wi-Fi y abre `http://IP-DE-TU-PC:5174` (la IP la ves con `ipconfig`). Todos los roles entran por `/login`; el sistema los manda a su panel según su cuenta (dueño/recepción a `/admin`, profesional a `/staff`).
+
 ### Cuentas demo
 
 | Rol | Correo | Contraseña | Entra a |
@@ -190,7 +192,15 @@ Aquí se define todo lo que el cliente ve:
 - Desde aquí se entra a su **horario** individual y a su **acceso al panel**.
 - Un profesional **inactivo** deja de aparecer en la reserva pública, pero conserva su historial.
 
-**Dar acceso a un profesional:** botón **Acceso** en su tarjeta → correo, contraseña inicial (mínimo 8 caracteres) y guardar. La tarjeta muestra “Con acceso” o “Acceso pausado”. Desde el mismo cuadro puedes cambiar la contraseña, pausar el acceso o **quitarlo** sin borrar al profesional ni sus citas.
+**Dar acceso a un profesional (paso a paso):**
+
+1. Entra a **Equipo** desde el menú (o desde la tarjeta “Profesionales activos” en Inicio).
+2. Si acabas de crearlo, el cuadro de acceso **se abre solo** al guardar.
+3. Si ya existía, pulsa **Dar acceso** en su tarjeta.
+4. Escribe su **correo** y una **contraseña inicial** de al menos 8 caracteres. Guarda.
+5. La tarjeta cambia a **Con acceso**. El profesional entra en **`/login`** con ese correo y contraseña, y cae directo en **`/staff`**.
+
+En el mismo cuadro puedes cambiar la contraseña, **pausar** el acceso o **quitarlo** sin borrar al profesional ni sus citas. La tarjeta muestra “Con acceso”, “Acceso pausado” o “Sin acceso al panel”.
 
 **Recomendación:** usa un correo por persona (no compartido) y cambia la contraseña inicial cuando la entregues. El acceso pausado es útil para vacaciones o bajas temporales: conserva el historial y deja de permitir entrada.
 
@@ -340,7 +350,8 @@ Recepción entra por el **mismo login** y ve el **mismo panel**, con una diferen
 |---|---|
 | Ver y operar la agenda | Editar negocio, servicios, equipo u horarios |
 | Confirmar, completar, cancelar, reprogramar | Publicar reseñas o cambiar fotos |
-| Ver solicitudes pendientes | Cambiar plan o estado del negocio |
+| Ver solicitudes pendientes y recordatorios; enviarlos o marcarlos enviados | Dar o quitar acceso a profesionales |
+| Consultar catálogo, equipo y horarios en solo lectura | Cambiar plan o estado del negocio |
 
 En la práctica, recepción es el rol para “atender el mostrador”: mover citas, marcar llegadas y resolver el día.
 
@@ -366,7 +377,7 @@ Entra en `/login` con `admin@miagendaapp.local` y cae directo en `/super-admin`.
 
 ---
 
-## 8. Mejoras recomendadas para la v1
+## 8. Mejoras y siguientes pasos
 
 ### Ya implementadas en esta versión
 
@@ -409,3 +420,60 @@ Ordenados por impacto real en un negocio pequeño:
 - El plan Pro todavía no desbloquea funciones distintas.
 
 Nada de esto rompe la operación diaria, pero cada punto es una fricción concreta que conviene resolver antes de sumar negocios reales.
+
+---
+
+## 10. Guion de prueba con personas reales
+
+Usa este orden para probar la app completa con dueño, recepción, profesional y un cliente real (o un compañero que haga de cliente).
+
+### Antes de empezar
+
+1. Abre la app en la PC y en un teléfono conectado a la misma red Wi-Fi.
+2. Ten a la mano las cuentas demo y una cuenta nueva de prueba por rol.
+3. Ten un servicio con duración corta (15–30 min) para hacer pruebas rápidas.
+
+### 1. Dueño: preparar el negocio (10 min)
+
+- Entra a `/admin` y revisa **Inicio**, **Agenda**, **Servicios**, **Equipo** y **Horarios**.
+- Crea un servicio de prueba y asígnalo a un profesional.
+- Crea un profesional nuevo y, al guardar, define su **acceso** (correo y contraseña). Verifica que su tarjeta diga **Con acceso**.
+- Configura recordatorios y una foto de galería.
+
+**Qué observar:** que cada acción se guarde sin recargar, que los mensajes de confirmación sean claros y que en el teléfono los botones se puedan tocar sin zoom.
+
+### 2. Cliente: reservar desde el teléfono (10 min)
+
+- Abre `/b/estetica-mariana`, elige el servicio de prueba, profesional, fecha y hora.
+- Reserva con nombre y teléfono reales.
+- Abre el enlace `/cita/:token` que aparece al final.
+- Prueba **Cambiar fecha u hora** y confirma.
+- Prueba **Cancelar cita** con otra reserva.
+
+**Qué observar:** que los horarios disponibles coincidan con el horario del profesional, que el cambio conserve al mismo profesional y que el mensaje final sea comprensible.
+
+### 3. Dueño y recepción: operar el día (10 min)
+
+- Desde `/admin/agenda`, confirma la cita creada por el cliente.
+- Marca una cita como **Completada** y otra como **No asistió**.
+- Entra a `/admin/recordatorios`, revisa el mensaje y usa **Marcar enviado**.
+- Entra con la cuenta de recepción y comprueba que puede operar la agenda, pero no editar configuración.
+
+**Qué observar:** que los contadores cambien, que las citas canceladas liberen el horario y que recepción no vea botones de edición.
+
+### 4. Profesional: su propia agenda (10 min)
+
+- Entra a `/login` con el correo del profesional nuevo y confirma que cae en `/staff`.
+- Verifica que solo vea sus citas.
+- Usa **Registrar cita por teléfono** con un cliente ficticio.
+- Cambia el estado de una cita y muévela a otro horario.
+- Cierra sesión y vuelve a entrar como dueño para confirmar que la cita apareció en la agenda general.
+
+**Qué observar:** que no pueda ver citas de otros profesionales ni entrar a `/admin`.
+
+### 5. Cierre de la prueba
+
+- Pide al cliente que repita la reserva sin ayuda y anota dónde dudó.
+- Revisa la vista en teléfono de cada rol (no solo en la PC).
+- Anota: tiempos, errores, textos confusos y cualquier paso que haya requerido explicación.
+- Borra o desactiva los datos de prueba antes de la siguiente sesión.

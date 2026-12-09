@@ -102,11 +102,14 @@ export function StaffPage() {
       if (form.id) {
         await api.patch(`/admin/staff/${form.id}`, payload);
         setNotice("Profesional actualizado.");
+        setForm(null);
       } else {
-        await api.post("/admin/staff", payload);
-        setNotice("Profesional agregado.");
+        const created = await api.post<AdminStaff>("/admin/staff", payload);
+        setNotice(`Profesional agregado. Ahora define el acceso al panel de ${created.name}.`);
+        setForm(null);
+        setAccessFor(created);
+        setAccessForm({ email: "", password: "", active: true });
       }
-      setForm(null);
       await reload();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -115,7 +118,8 @@ export function StaffPage() {
     }
   }
 
-  async function remove(member: AdminStaff) {    if (!window.confirm(`¿Eliminar a ${member.name} del equipo?`)) return;
+  async function remove(member: AdminStaff) {
+    if (!window.confirm(`¿Eliminar a ${member.name} del equipo?`)) return;
     setError(null);
     try {
       await api.delete(`/admin/staff/${member.id}`);
@@ -187,7 +191,13 @@ export function StaffPage() {
         <div className="mt-6">
           <Banner>Estás viendo la información en modo solo lectura. Solo el dueño puede editarla.</Banner>
         </div>
-      ) : null}
+      ) : (
+        <div className="mt-6 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
+          <strong>¿Quieres que un profesional use su propio panel?</strong> En su tarjeta pulsa{" "}
+          <strong>Dar acceso</strong>, define correo y contraseña, y podrá entrar a <strong>/staff</strong> para ver su
+          agenda y registrar citas por teléfono.
+        </div>
+      )}
       {error ? (
         <div className="mt-4">
           <Banner tone="error">{error}</Banner>
@@ -246,7 +256,9 @@ export function StaffPage() {
                             {member.access.active ? "Con acceso" : "Acceso pausado"}
                           </span>
                         ) : (
-                          <span className="text-stone-400">Sin acceso al panel</span>
+                          <span className="rounded-full bg-stone-100 px-2 py-0.5 font-semibold text-stone-500">
+                            Sin acceso al panel
+                          </span>
                         )}
                       </p>
                     </div>
@@ -280,10 +292,14 @@ export function StaffPage() {
                       <>
                         <button
                           type="button"
-                          className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                            member.access
+                              ? "text-stone-600 hover:bg-stone-100"
+                              : "bg-brand-700 text-white hover:bg-brand-800"
+                          }`}
                           onClick={() => openAccess(member)}
                         >
-                          Acceso
+                          {member.access ? "Gestionar acceso" : "Dar acceso"}
                         </button>
                         <button
                           type="button"
@@ -312,6 +328,7 @@ export function StaffPage() {
       {form ? (
         <Modal title={form.id ? "Editar profesional" : "Nuevo profesional"} onClose={() => setForm(null)}>
           <form onSubmit={save} className="space-y-4">
+            {error ? <Banner tone="error">{error}</Banner> : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={labelClass}>
                 Nombre
@@ -414,9 +431,11 @@ export function StaffPage() {
       {accessFor ? (
         <Modal title={`Acceso de ${accessFor.name}`} onClose={() => setAccessFor(null)}>
           <form onSubmit={saveAccess} className="space-y-4">
+            {error ? <Banner tone="error">{error}</Banner> : null}
             <p className="text-sm text-stone-600">
-              Con este correo y contraseña, {accessFor.name} puede entrar a <strong>/staff</strong>, ver su agenda y
-              registrar citas por teléfono.
+              Con este correo y contraseña, {accessFor.name} entra en{" "}
+              <strong>{`${window.location.origin}/login`}</strong>, ve solo su agenda y puede registrar citas por
+              teléfono.
             </p>
             <label className={labelClass}>
               Correo

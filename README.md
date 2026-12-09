@@ -24,7 +24,7 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 Próximos pasos posibles: pagos en línea y recordatorios por correo/SMS.
 
-📘 **Guía de uso con capturas:** [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
+📘 **Guía de uso con capturas:** [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [versión PDF](docs/TUTORIAL.pdf)
 
 ## Tecnologías
 
@@ -51,6 +51,15 @@ Abre http://localhost:5173
 La API queda en http://localhost:3001 y su healthcheck en http://localhost:3001/api/health
 
 Si el puerto 5173 está ocupado, Vite usa el siguiente (5174, 5175…).
+
+### Probar desde un teléfono en la misma red Wi-Fi
+
+1. En la PC, ejecuta `ipconfig` y anota la **dirección IPv4** (por ejemplo `192.168.1.50`).
+2. En el teléfono abre `http://192.168.1.50:5174` (usa el puerto que muestre Vite).
+3. Si no carga, permite **Node.js** en el Firewall de Windows para redes privadas.
+4. La API y las imágenes pasan por el mismo origen, así que login, citas y fotos funcionan igual que en la PC.
+
+Para clientes reales fuera de la red, publica la app con HTTPS y define `APP_URL` con esa dirección; los enlaces de cita y los recordatorios usarán esa URL.
 
 ### Variables opcionales (API)
 
@@ -227,6 +236,33 @@ Suspender un negocio bloquea su página pública (responde 404) y el panel de su
 ## Base de datos
 
 La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restricción de exclusión de PostgreSQL (`appointment_no_overlap`) que impide dos citas solapadas del mismo profesional; las citas canceladas o con no-show liberan el horario.
+
+## Checklist para pruebas con personas reales
+
+**Cliente (teléfono)**
+- Abrir el enlace del negocio, elegir servicios, profesional, fecha y hora.
+- Reservar como invitado y abrir el enlace de la cita.
+- Cambiar fecha/hora desde el enlace y confirmar.
+- Cancelar una cita con más de 24 h y revisar el mensaje.
+
+**Dueño (PC y teléfono)**
+- Entrar a `/admin`, revisar Inicio y la agenda del día.
+- Crear un profesional y darle acceso desde **Equipo → Dar acceso**.
+- Configurar horario, servicios, fotos, recordatorios y datos del negocio.
+- Confirmar/completar/cancelar citas desde la agenda.
+
+**Recepción (PC y teléfono)**
+- Entrar a `/admin` y operar la agenda.
+- Confirmar que puede ver catálogo, equipo y configuración en solo lectura (sin botones de edición).
+- Enviar o marcar recordatorios.
+
+**Profesional (teléfono)**
+- Entrar a `/login` con su correo y caer en `/staff`.
+- Ver solo su agenda y cambiar estados.
+- Registrar una cita por teléfono y moverla.
+
+**Plataforma**
+- Entrar como super-admin, revisar negocios y probar suspender/reactivar un negocio de prueba.
 
 ## Scripts
 

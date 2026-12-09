@@ -146,7 +146,11 @@ staffRouter.delete("/:id", requireOwner, async (req, res) => {
     throw new HttpError(409, "Este profesional tiene citas asociadas. Desactívalo en lugar de eliminarlo.");
   }
 
-  const deleted = await prisma.staff.deleteMany({ where: { id: id, businessId } });
+  const deleted = await prisma.$transaction(async (tx) => {
+    // Al borrar al profesional se elimina también su cuenta de acceso (si existe).
+    await tx.user.deleteMany({ where: { staffId: id, businessId } });
+    return tx.staff.deleteMany({ where: { id: id, businessId } });
+  });
   assertFound(deleted.count);
   res.status(204).end();
 });

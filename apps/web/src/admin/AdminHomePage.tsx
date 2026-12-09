@@ -72,7 +72,7 @@ export function AdminHomePage() {
 
   const steps = [
     { title: "Crea tus servicios", done: (counts?.services ?? 0) > 0, to: "/admin/servicios", hint: "Precio, duración y descanso." },
-    { title: "Registra a tu equipo", done: (counts?.staff ?? 0) > 0, to: "/admin/equipo", hint: "Quién atiende y qué hace." },
+    { title: "Registra a tu equipo", done: (counts?.staff ?? 0) > 0, to: "/admin/equipo", hint: "Quién atiende y qué hace. Ahí mismo les das acceso a su panel." },
     { title: "Define tus horarios", done: counts?.scheduleDone ?? false, to: "/admin/horarios", hint: "Días, horas y descansos." },
     { title: "Completa tu perfil", done: counts?.profileDone ?? false, to: "/admin/configuracion", hint: "Logo, color y contacto." },
   ];

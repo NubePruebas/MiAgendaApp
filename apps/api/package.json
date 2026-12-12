@@ -12,6 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
+    "db:remove-demo": "tsx prisma/remove-demo.ts",
     "db:studio": "prisma studio"
   },
   "prisma": {
@@ -21,6 +22,8 @@
     "@miagendaapp/shared": "*",
     "@prisma/client": "^6.19.3",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

@@ -2,10 +2,26 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import helmet from "helmet";
 import type { HealthResponse } from "@miagendaapp/shared";
 import { prisma } from "./db";
 import { env } from "./env";
 import { errorHandler } from "./http";
+import {
+  bookingDailyLimiter,
+  bookingHourlyLimiter,
+  changePasswordLimiter,
+  forgotPasswordAccountLimiter,
+  forgotPasswordIpLimiter,
+  globalLimiter,
+  loginAccountLimiter,
+  loginIpLimiter,
+  publicReadLimiter,
+  publicTokenLimiter,
+  registerLimiter,
+  resetPasswordLimiter,
+  reviewLimiter,
+} from "./middleware/rate-limit";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { publicRouter } from "./routes/public";
@@ -15,13 +31,49 @@ import { superAdminRouter } from "./routes/super-admin";
 
 export function createApp() {
   const app = express();
+  const isProduction = env.NODE_ENV === "production";
+
   app.disable("x-powered-by");
-  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
+  if (isProduction) app.set("trust proxy", 1);
+
+  // Cabeceras de seguridad. La CSP se adapta a la SPA: assets propios, imágenes
+  // locales/externas, estilos inline de React y sin incrustación en iframes.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", "data:", "blob:", "https:"],
+          fontSrc: ["'self'", "data:"],
+          connectSrc: ["'self'"],
+          manifestSrc: ["'self'"],
+          workerSrc: ["'self'", "blob:"],
+          ...(isProduction ? { upgradeInsecureRequests: [] } : {}),
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: { policy: "same-origin" },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      xFrameOptions: { action: "deny" },
+      strictTransportSecurity: isProduction
+        ? { maxAge: 15552000, includeSubDomains: true }
+        : false,
+    }),
+  );
+
   app.use(express.json({ limit: "3mb" }));
   app.use(
     "/uploads",
     express.static(path.resolve(process.cwd(), "uploads"), {
-      maxAge: "7d",
+      maxAge: "30d",
+      immutable: true,
       fallthrough: false,
     }),
   );
@@ -37,6 +89,19 @@ export function createApp() {
     res.status(database === "up" ? 200 : 503).json(body);
   });
 
+  // Límites por endpoint. Van antes de los routers para frenar el abuso cuanto antes.
+  app.use("/api", globalLimiter);
+  app.use("/api/auth/login", loginIpLimiter, loginAccountLimiter);
+  app.use("/api/auth/register", registerLimiter);
+  app.use("/api/auth/forgot-password", forgotPasswordIpLimiter, forgotPasswordAccountLimiter);
+  app.use("/api/auth/reset-password", resetPasswordLimiter);
+  app.use("/api/auth/password", changePasswordLimiter);
+  app.use("/api/public/b/:slug/appointments", bookingHourlyLimiter, bookingDailyLimiter);
+  app.use("/api/public/appointments/:token/cancel", publicTokenLimiter);
+  app.use("/api/public/appointments/:token/reschedule", publicTokenLimiter);
+  app.use("/api/public/appointments/:token/review", reviewLimiter);
+  app.use("/api/public", publicReadLimiter);
+
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/staff", staffRouter);
@@ -47,12 +112,25 @@ export function createApp() {
   if (env.NODE_ENV === "production") {
     const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");
     if (existsSync(webDist)) {
-      app.use(express.static(webDist));
+      app.use(
+        express.static(webDist, {
+          setHeaders(res, filePath) {
+            if (filePath.endsWith("index.html")) {
+              // El HTML siempre debe revalidarse para que un despliegue nuevo
+              // apunte a los assets con hash de esa versión.
+              res.setHeader("Cache-Control", "no-store");
+            } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+              res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+            }
+          },
+        }),
+      );
       app.get(/.*/, (req, res, next) => {
         if (req.path.startsWith("/api")) {
           next();
           return;
         }
+        res.setHeader("Cache-Control", "no-store");
         res.sendFile(path.join(webDist, "index.html"));
       });
     }

@@ -78,6 +78,8 @@ El script enciende la base, aplica migraciones, compila, abre un túnel de Cloud
 - Arranca al iniciar sesión con el acceso directo **MiAgendaApp** de la carpeta de Inicio.
 - Para apagarla: `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1`.
 - Para respaldar base y fotos: `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1`.
+- Para programar respaldo diario y monitoreo con aviso por correo: `powershell -ExecutionPolicy Bypass -File scripts\setup-tasks.ps1`.
+- Para comprobar que un respaldo se puede restaurar: `powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -BackupDir backups\FECHA`.
 - Actividad del supervisor: `.tools\supervisor.log`.
 
 Guía completa (dominio propio, arranque automático, respaldos y checklist de producción): [`docs/DEPLOY.md`](docs/DEPLOY.md).
@@ -333,6 +335,10 @@ Se desarrolla en `development`; cuando algo está validado se pasa a `production
 | `npm run db:down` | Apaga PostgreSQL |
 | `npm run db:migrate` | Crea/aplica migraciones de Prisma (desarrollo) |
 | `npm run db:deploy` | Aplica migraciones pendientes (producción, sin borrar datos) || `npm run db:seed` | Carga datos de ejemplo |
+| `scripts\backup.ps1` | Respalda base y fotos (con verificación y retención) |
+| `scripts\restore.ps1` | Restaura un respaldo en una base temporal o real |
+| `scripts\monitor.ps1` | Comprueba la app y avisa por correo si falla |
+| `scripts\setup-tasks.ps1` | Crea las tareas de respaldo diario y monitoreo |
 | `npm run db:studio` | Abre Prisma Studio |
 
 ## Estructura

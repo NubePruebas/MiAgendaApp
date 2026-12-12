@@ -124,14 +124,111 @@ Guarda en `backups\AAAA-MM-DD-HHmmss\`:
 
 - `miagendaapp.dump`: respaldo completo de PostgreSQL (formato `pg_dump -Fc`).
 - `uploads\`: logos, fotos de galería y fotos de profesionales.
+- `manifest.txt`: fecha, tamaño y huella SHA-256 para comprobar que no se corrompió.
 
-Programa este comando a diario con el Programador de tareas. Los respaldos no se suben a Git (`.gitignore`).
-
-### Restaurar la base
+Opciones útiles:
 
 ```powershell
-docker exec -i miagendaapp-db pg_restore -U miagendaapp -d miagendaapp --clean --if-exists < backups\FECHA\miagendaapp.dump
+# Conservar 30 días en vez de 14
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -KeepDays 30
+
+# Copiar además a otro disco, USB o carpeta de OneDrive
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -CopyTo "D:\RespaldosMiAgenda"
 ```
+
+- El script **verifica** que el respaldo tenga contenido y calcula su huella.
+- Si usas `-CopyTo`, comprueba que la copia externa sea idéntica.
+- Borra los respaldos más viejos que `KeepDays`, pero **nunca** borra el más reciente.
+
+### Respaldo automático
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-tasks.ps1
+```
+
+Crea la tarea **MiAgendaApp-Backup**, que corre todos los días a las **03:00**. Si quieres copia fuera del equipo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-tasks.ps1 -BackupCopyTo "D:\RespaldosMiAgenda"
+```
+
+> Las tareas usan tu usuario de Windows y necesitan la sesión iniciada. Si la PC está apagada a las 03:00, Windows la ejecuta al volver a encender (`StartWhenAvailable`).
+
+### Probar que el respaldo sirve (sin tocar la base real)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -BackupDir backups\FECHA
+```
+
+Restaura en una base temporal `miagendaapp_restore_check`, verifica la huella y muestra cuántos negocios y citas recuperó. Así sabes que el respaldo sirve **antes** de necesitarlo.
+
+### Restaurar de verdad
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -BackupDir backups\FECHA -TargetDatabase miagendaapp -Force
+```
+
+Para devolver también fotos y logos: agrega `-RestoreUploads -Force`.
+
+> **Importante:** guarda una copia de los respaldos **fuera de esta PC** (otro disco, USB o nube). Un respaldo que solo vive en el mismo equipo no protege contra un fallo del disco.
+
+---
+
+## 4.1 Monitoreo
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-tasks.ps1
+```
+
+Crea la tarea **MiAgendaApp-Monitor**, que cada **5 minutos** comprueba:
+
+- La API local: `http://127.0.0.1:3001/api/health`.
+- La URL pública configurada en `APP_URL`.
+
+Si falla **dos veces seguidas**, envía un correo a la cuenta SMTP configurada. Cuando se recupera, manda otro aviso. Hay un máximo de un aviso por hora para no saturar.
+
+Prueba manual del aviso:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\monitor.ps1 -TestAlert
+```
+
+Registro: `.tools\monitor.log`.
+
+**Límite importante:** si la PC está apagada, sin internet o se cae la luz, este monitor no puede avisar (porque vive en la misma PC). Para cubrir ese caso, usa un servicio externo gratuito como **UptimeRobot**:
+
+1. Crea una cuenta en `uptimerobot.com`.
+2. Agrega un monitor HTTP a `https://TU-URL/api/health`.
+3. Configura el aviso por correo cada 5 minutos.
+4. Verifica que el estado sea “Up”.
+
+Así, si la PC completa se cae, el aviso llega desde fuera.
+
+---
+
+## 4.2 URL fija con Tailscale Funnel
+
+Objetivo: dejar de usar la URL aleatoria de Cloudflare y tener siempre `https://miagenda.TU-TAILNET.ts.net`, sin dominio propio ni abrir puertos.
+
+**Requisito:** una cuenta de Tailscale (gratis para uso personal). Tailscale ya está instalado en esta PC, pero falta iniciar sesión.
+
+1. Abre Tailscale y **conecta** la PC (`tailscale up`).
+2. En el panel de Tailscale (`login.tailscale.com`), entra a **DNS** y activa **HTTPS certificates**.
+
+### 4.3 Por qué todavía no está activo
+
+Esta URL estable se cambia junto con la migración a Ubuntu Server (más adelante). Reiniciar el túnel hoy cambiaría la URL que ya usan tus pruebas, y el QR impreso dejaría de servir.
+
+Cuando toque el cambio:
+
+1. Detén el túnel de Cloudflare (`scripts\stop.ps1`).
+2. Publica la API con Funnel: `tailscale funnel --bg 3001`.
+3. Lee la URL con `tailscale funnel status`.
+4. Escribe esa URL en `APP_URL` dentro de `apps/api/.env` y reinicia la app.
+5. Imprime el QR **solo después** de confirmar que la URL nueva abre desde un teléfono con datos móviles.
+
+> Tailscale Funnel entrega un subdominio `*.ts.net`, no un dominio propio. Para marca propia más adelante se puede pasar a Cloudflare Tunnel con dominio comprado.
 
 ---
 

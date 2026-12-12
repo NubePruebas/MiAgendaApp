@@ -84,6 +84,14 @@ El script enciende la base, aplica migraciones, compila, abre un túnel de Cloud
 
 Guía completa (dominio propio, arranque automático, respaldos y checklist de producción): [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
+### Migrar a Ubuntu Server en VirtualBox
+
+Para dejar la app en una VM Ubuntu encendida como servidor (systemd, respaldos y monitoreo automáticos): [`deploy/ubuntu/README.md`](deploy/ubuntu/README.md).
+
+```bash
+sudo bash deploy/ubuntu/install.sh
+```
+
 ### Variables opcionales (API)
 
 | Variable | Para qué |

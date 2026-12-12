@@ -258,7 +258,24 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 
 ---
 
-## 7. Notas técnicas
+## 7. Migrar a Ubuntu Server (VirtualBox)
+
+La guía paso a paso para dejar la app en una VM Ubuntu con systemd, respaldos
+automáticos, monitoreo y migración de los datos actuales está en
+[`deploy/ubuntu/README.md`](../deploy/ubuntu/README.md).
+
+Incluye:
+
+- Crear la VM (4 vCPU, 8 GB, 120 GB, red puente).
+- Instalar todo con `sudo bash deploy/ubuntu/install.sh`.
+- Migrar la base desde el respaldo de Windows y las fotos.
+- Restaurar sin riesgo con `deploy/ubuntu/restore.sh`.
+- Configurar Tailscale Funnel cuando la VM ya esté estable.
+
+> El instalador usa PostgreSQL 17 porque el respaldo actual viene de un servidor 17;
+> un cliente `pg_dump` más viejo no puede leerlo.
+
+## 8. Notas técnicas
 
 - `apps/api/.env` no se versiona. Parte de `.env.production.example`.
 - `apps/api/uploads/` no se versiona: respáldalo siempre.

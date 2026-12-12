@@ -56,3 +56,10 @@ jobs:
 
       - name: Build de la web
         run: npm run build
+
+      - name: Validar scripts de despliegue
+        run: |
+          for f in deploy/ubuntu/*.sh; do
+            bash -n "$f"
+          done
+          echo "Sintaxis de scripts Ubuntu OK."

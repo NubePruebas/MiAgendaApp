@@ -1,0 +1,10 @@
+[Unit]
+Description=Respaldo de MiAgendaApp
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/miagenda/app/deploy/ubuntu/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

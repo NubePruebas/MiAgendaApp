@@ -11,6 +11,7 @@ import { HttpError, parse } from "../../http";
 import { findAvailability } from "../../availability/query";
 import { localDateString, parseDateString } from "../../lib/timezone";
 import { normalizePhone } from "../../lib/phone";
+import { newPublicToken } from "../../lib/tokens";
 import { paramOf } from "../admin/helpers";
 import { loadBusiness } from "./load-business";
 
@@ -183,6 +184,7 @@ publicAppointmentsRouter.post("/b/:slug/appointments", async (req, res) => {
         businessId: business.id,
         clientId: client.id,
         staffId,
+        cancelToken: newPublicToken(),
         startAt: slot.startAt,
         endAt: slot.endAt,
         status: requiresApproval ? "PENDING" : "CONFIRMED",

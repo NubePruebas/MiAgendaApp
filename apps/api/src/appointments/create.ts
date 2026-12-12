@@ -5,6 +5,7 @@ import { HttpError } from "../http";
 import { findAvailability } from "../availability/query";
 import { localDateString } from "../lib/timezone";
 import { normalizePhone } from "../lib/phone";
+import { newPublicToken } from "../lib/tokens";
 
 export function isOverlapError(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -90,6 +91,7 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
         businessId: input.businessId,
         clientId: client.id,
         staffId,
+        cancelToken: newPublicToken(),
         startAt: slot.startAt,
         endAt: slot.endAt,
         status: input.status,

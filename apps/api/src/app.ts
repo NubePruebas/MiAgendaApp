@@ -143,6 +143,10 @@ export function createApp() {
               // El HTML siempre debe revalidarse para que un despliegue nuevo
               // apunte a los assets con hash de esa versión.
               res.setHeader("Cache-Control", "no-store");
+            } else if (filePath.endsWith("sw.js") || filePath.endsWith("manifest.webmanifest")) {
+              // El service worker y el manifiesto deben revalidarse siempre;
+              // si no, una versión vieja puede quedarse cacheada por días.
+              res.setHeader("Cache-Control", "no-cache");
             } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
               res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
             }

@@ -1,7 +1,8 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { env } from "../env";
 
-export const UPLOADS_ROOT = path.resolve(process.cwd(), "uploads");
+export const UPLOADS_ROOT = path.resolve(process.cwd(), env.UPLOADS_DIR ?? "uploads");
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 export type DetectedImage = { ext: string; mime: string };

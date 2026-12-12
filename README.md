@@ -78,9 +78,19 @@ El script enciende la base, aplica migraciones, compila, abre un túnel de Cloud
 - Arranca al iniciar sesión con el acceso directo **MiAgendaApp** de la carpeta de Inicio.
 - Para apagarla: `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1`.
 - Para respaldar base y fotos: `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1`.
+- Para programar respaldo diario y monitoreo con aviso por correo: `powershell -ExecutionPolicy Bypass -File scripts\setup-tasks.ps1`.
+- Para comprobar que un respaldo se puede restaurar: `powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -BackupDir backups\FECHA`.
 - Actividad del supervisor: `.tools\supervisor.log`.
 
 Guía completa (dominio propio, arranque automático, respaldos y checklist de producción): [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+### Migrar a Ubuntu Server en VirtualBox
+
+Para dejar la app en una VM Ubuntu encendida como servidor (systemd, respaldos y monitoreo automáticos): [`deploy/ubuntu/README.md`](deploy/ubuntu/README.md).
+
+```bash
+sudo bash deploy/ubuntu/install.sh
+```
 
 ### Variables opcionales (API)
 
@@ -234,7 +244,8 @@ La interfaz es responsive y está optimizada para operarse desde el celular:
 ## PWA (Fase 7)
 
 - Manifest en `/manifest.webmanifest` con iconos 192, 512 y maskable, color de tema y modo `standalone`.
-- Service worker en `/sw.js`: cachea el shell y recursos estáticos, deja la API siempre en red y responde la navegación desde caché si no hay conexión.
+- Service worker en `/sw.js`: la navegación va siempre a la red (así un despliegue nuevo se ve al instante) y los recursos estáticos usan stale-while-revalidate. La API y las fotos subidas nunca se cachean.
+- El service worker y el manifiesto se sirven con `Cache-Control: no-cache` y se registran con `updateViaCache: "none"`, para que el navegador no se quede con una versión vieja.
 - El service worker se registra solo en producción (`vite build` + `npm start`).
 - Cuando el navegador lo permite, aparece un botón flotante para instalar la app; se puede descartar.
 
@@ -285,6 +296,40 @@ La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restr
 **Plataforma**
 - Entrar como super-admin, revisar negocios y probar suspender/reactivar un negocio de prueba.
 
+## Pruebas y CI
+
+```bash
+npm test           # unitarias (no necesitan base de datos)
+npm run typecheck  # tipos en api, web y shared
+npm run build      # compila la web
+```
+
+Las pruebas de integración cubren registro/login, aislamiento entre negocios, reserva pública, cancelación, restablecimiento de contraseña y limpieza de sesiones. Necesitan una base **aparte** (nunca la de producción):
+
+```bash
+# una sola vez
+docker exec miagendaapp-db psql -U miagendaapp -d postgres -c "CREATE DATABASE miagendaapp_test"
+$env:DATABASE_URL="postgresql://miagendaapp:miagendaapp@localhost:5434/miagendaapp_test?schema=public"
+npm run db:deploy
+
+# cada vez que quieras correrlas
+$env:TEST_DATABASE_URL="postgresql://miagendaapp:miagendaapp@localhost:5434/miagendaapp_test?schema=public"
+npm test
+```
+
+Sin `TEST_DATABASE_URL` las de integración se omiten y el resto sigue corriendo.
+
+El flujo de GitHub Actions (`.github/workflows/ci.yml`) se ejecuta en cada push o pull request a `development` y `production`: instala dependencias, genera Prisma, aplica las migraciones en un PostgreSQL temporal, corre typecheck, pruebas y build.
+
+## Ramas
+
+| Rama | Uso |
+|---|---|
+| `development` | Todo el trabajo nuevo. Es la rama por defecto del repositorio. |
+| `production` | Código estable y probado, listo para publicar. |
+
+Se desarrolla en `development`; cuando algo está validado se pasa a `production` (merge completo o copiando solo el commit necesario) y se despliega desde ahí. La app publicada no cambia hasta que se haga ese paso y se reinicie la API.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -293,10 +338,15 @@ La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restr
 | `npm run build` | Compila la web para producción |
 | `npm start` | Arranca la API (sirve la web compilada si existe) |
 | `npm run typecheck` | Revisa tipos en todos los paquetes |
+| `npm test` | Pruebas unitarias y de integración (si hay `TEST_DATABASE_URL`) |
 | `npm run db:up` | Enciende PostgreSQL en Docker |
 | `npm run db:down` | Apaga PostgreSQL |
 | `npm run db:migrate` | Crea/aplica migraciones de Prisma (desarrollo) |
 | `npm run db:deploy` | Aplica migraciones pendientes (producción, sin borrar datos) || `npm run db:seed` | Carga datos de ejemplo |
+| `scripts\backup.ps1` | Respalda base y fotos (con verificación y retención) |
+| `scripts\restore.ps1` | Restaura un respaldo en una base temporal o real |
+| `scripts\monitor.ps1` | Comprueba la app y avisa por correo si falla |
+| `scripts\setup-tasks.ps1` | Crea las tareas de respaldo diario y monitoreo |
 | `npm run db:studio` | Abre Prisma Studio |
 
 ## Estructura

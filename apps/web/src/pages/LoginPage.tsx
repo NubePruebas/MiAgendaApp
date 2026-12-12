@@ -88,6 +88,12 @@ export function LoginPage() {
               />
             </label>
 
+            <div className="flex justify-end">
+              <Link to="/recuperar" className="text-sm font-medium text-brand-700 hover:underline">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
+
             {error ? (
               <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert">
                 {error}
@@ -111,8 +117,17 @@ export function LoginPage() {
           </p>
 
           <div className="mt-8 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-xs text-stone-600">
-            <p className="font-semibold text-stone-700">Cuenta de prueba</p>
-            <p className="mt-1">mariana@miagendaapp.local · demo1234</p>
+            {import.meta.env.DEV ? (
+              <>
+                <p className="font-semibold text-stone-700">Cuenta de prueba</p>
+                <p className="mt-1">mariana@miagendaapp.local · demo1234</p>
+              </>
+            ) : (
+              <p>
+                ¿Necesitas ayuda para entrar? Escribe al negocio desde la página de reservas o
+                contacta a soporte.
+              </p>
+            )}
           </div>
         </div>
       </section>

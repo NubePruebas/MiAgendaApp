@@ -3,10 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
+import { pinoHttp } from "pino-http";
 import type { HealthResponse } from "@miagendaapp/shared";
 import { prisma } from "./db";
 import { env } from "./env";
 import { errorHandler } from "./http";
+import { logger } from "./lib/logger";
 import {
   bookingDailyLimiter,
   bookingHourlyLimiter,
@@ -35,6 +37,28 @@ export function createApp() {
 
   app.disable("x-powered-by");
   if (isProduction) app.set("trust proxy", 1);
+
+  // Log de peticiones de la API (sin query strings ni datos sensibles).
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: {
+        ignore: (req) => {
+          const pathname = (req.url ?? "").split("?")[0] ?? "";
+          return pathname === "/api/health" || !pathname.startsWith("/api/");
+        },
+      },
+      customLogLevel: (_req, res, error) => {
+        if (error || res.statusCode >= 500) return "error";
+        if (res.statusCode >= 400) return "warn";
+        return "info";
+      },
+      serializers: {
+        req: (req) => ({ method: req.method, path: (req.url ?? "").split("?")[0] ?? "" }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
 
   // Cabeceras de seguridad. La CSP se adapta a la SPA: assets propios, imágenes
   // locales/externas, estilos inline de React y sin incrustación en iframes.

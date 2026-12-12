@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import { ZodError, z } from "zod";
+import { logger } from "./lib/logger";
 
 z.config(z.locales.es());
 
@@ -32,6 +33,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(409).json({ error: "Ya existe un registro con esos datos." });
     return;
   }
-  console.error(err);
+  logger.error({ err }, "Error no controlado");
   res.status(500).json({ error: "Error interno del servidor." });
 };

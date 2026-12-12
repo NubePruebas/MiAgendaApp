@@ -1,7 +1,9 @@
+import { createHash, randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE, type AuthSession } from "@miagendaapp/shared";
 import { prisma } from "../db";
+import { env } from "../env";
 import { HttpError, parse } from "../http";
 import { hashPassword, verifyPassword } from "../auth/password";
 import {
@@ -13,6 +15,8 @@ import {
   toAuthUser,
   userSelect,
 } from "../auth/session";
+import { logger } from "../lib/logger";
+import { mailConfigured, sendPasswordResetEmail } from "../lib/mail";
 import { uniqueSlug } from "../lib/slug";
 
 export const authRouter = Router();
@@ -22,6 +26,12 @@ const passwordSchema = z
   .string()
   .min(8, "La contraseña debe tener al menos 8 caracteres.")
   .max(100, "La contraseña es demasiado larga.");
+
+const RESET_TTL_MS = 45 * 60 * 1000;
+
+function hashResetToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 const loginSchema = z.object({
   email: emailSchema,
@@ -104,6 +114,102 @@ authRouter.get("/session", async (req, res) => {
   const user = await findSessionUser(req);
   const body: AuthSession = { user };
   res.json(body);
+});
+
+/**
+ * Solicita un enlace de recuperación. Responde igual exista o no la cuenta para
+ * no revelar qué correos están registrados.
+ */
+authRouter.post("/forgot-password", async (req, res) => {
+  const { email } = parse(z.object({ email: emailSchema }), req.body);
+
+  if (!mailConfigured) {
+    logger.warn("Se pidió recuperación de contraseña, pero SMTP no está configurado.");
+    throw new HttpError(
+      503,
+      "El envío de correos no está configurado. Contacta a soporte del negocio.",
+    );
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, name: true, email: true, active: true },
+  });
+
+  if (user && user.active) {
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = hashResetToken(token);
+
+    await prisma.$transaction([
+      prisma.passwordResetToken.deleteMany({ where: { userId: user.id, usedAt: null } }),
+      prisma.passwordResetToken.create({
+        data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TTL_MS) },
+      }),
+    ]);
+
+    const resetUrl = `${env.APP_URL.replace(/\/$/, "")}/restablecer?token=${encodeURIComponent(token)}`;
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+        expiresMinutes: RESET_TTL_MS / 60000,
+      });
+    } catch (error) {
+      // No se revela el fallo al solicitante; queda en los logs para soporte.
+      logger.error({ err: error, userId: user.id }, "No se pudo enviar el correo de recuperación");
+    }
+  }
+
+  res.json({
+    ok: true,
+    message: "Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.",
+  });
+});
+
+/** Cambia la contraseña con un token de un solo uso e invalida todas las sesiones. */
+authRouter.post("/reset-password", async (req, res) => {
+  const input = parse(
+    z.object({
+      token: z.string().trim().min(20, "El enlace no es válido.").max(200),
+      password: passwordSchema,
+    }),
+    req.body,
+  );
+
+  const tokenHash = hashResetToken(input.token);
+  const reset = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+    select: {
+      id: true,
+      userId: true,
+      expiresAt: true,
+      usedAt: true,
+      user: { select: { active: true } },
+    },
+  });
+
+  if (!reset || reset.usedAt || reset.expiresAt <= new Date() || !reset.user.active) {
+    throw new HttpError(
+      400,
+      "El enlace no es válido o ya expiró. Solicita uno nuevo desde la pantalla de acceso.",
+    );
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: reset.userId }, data: { passwordHash } }),
+    prisma.passwordResetToken.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
+    prisma.passwordResetToken.deleteMany({
+      where: { userId: reset.userId, id: { not: reset.id } },
+    }),
+    // Al cambiar la contraseña se cierran todas las sesiones abiertas.
+    prisma.session.deleteMany({ where: { userId: reset.userId } }),
+  ]);
+
+  logger.info({ userId: reset.userId }, "Contraseña restablecida con token");
+  res.json({ ok: true });
 });
 
 authRouter.get("/me", requireUser, (_req, res) => {

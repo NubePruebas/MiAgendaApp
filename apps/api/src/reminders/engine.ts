@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { env } from "../env";
+import { logger } from "../lib/logger";
 import { phoneDigits } from "../lib/phone";
 
 const RUN_EVERY_MS = 10 * 60 * 1000;
@@ -199,7 +200,7 @@ export async function runReminderCycle(now = new Date()): Promise<{
   return { created, sent, failed, skipped };
 }
 
-export function startReminderScheduler(): void {
+export function startReminderScheduler(): () => void {
   let running = false;
 
   const tick = async () => {
@@ -208,15 +209,16 @@ export function startReminderScheduler(): void {
     try {
       const result = await runReminderCycle();
       if (result.created || result.sent || result.failed || result.skipped) {
-        console.log("Recordatorios:", result);
+        logger.info(result, "Recordatorios procesados");
       }
     } catch (error) {
-      console.error("No se pudieron procesar los recordatorios:", error);
+      logger.error({ err: error }, "No se pudieron procesar los recordatorios");
     } finally {
       running = false;
     }
   };
 
   void tick();
-  setInterval(tick, RUN_EVERY_MS);
+  const interval = setInterval(tick, RUN_EVERY_MS);
+  return () => clearInterval(interval);
 }

@@ -6,6 +6,8 @@ import { AuthProvider } from "./lib/auth";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PublicAppointmentPage } from "./pages/PublicAppointmentPage";
 import { PublicBookingPage } from "./pages/PublicBookingPage";
@@ -27,6 +29,8 @@ import { StaffPanel } from "./staff/StaffPanel";
 const router = createBrowserRouter([
   { path: "/", element: <HomePage /> },
   { path: "/login", element: <LoginPage /> },
+  { path: "/recuperar", element: <ForgotPasswordPage /> },
+  { path: "/restablecer", element: <ResetPasswordPage /> },
   { path: "/registro", element: <RegisterPage /> },
   { path: "/b/:slug", element: <PublicBookingPage /> },
   { path: "/cita/:token", element: <PublicAppointmentPage /> },

@@ -104,6 +104,7 @@ model User {
   createdAt    DateTime  @default(now()) @db.Timestamptz(3)
 
   sessions Session[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([businessId])
 }
@@ -117,6 +118,21 @@ model Session {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Token de un solo uso para restablecer la contraseña. Solo se guarda su SHA-256.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Staff {

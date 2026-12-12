@@ -1,6 +1,7 @@
 import { prisma } from "../db";
 import { env } from "../env";
 import { hashPassword } from "./password";
+import { logger } from "../lib/logger";
 
 /** Crea el super-admin la primera vez, si vienen las variables de entorno. */
 export async function bootstrapSuperAdmin(): Promise<void> {
@@ -20,5 +21,5 @@ export async function bootstrapSuperAdmin(): Promise<void> {
       role: "SUPER_ADMIN",
     },
   });
-  console.log(`Super-admin creado: ${env.SUPER_ADMIN_EMAIL}`);
+  logger.info({ email: env.SUPER_ADMIN_EMAIL }, "Super-admin creado");
 }

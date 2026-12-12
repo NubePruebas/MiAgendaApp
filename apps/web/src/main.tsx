@@ -66,6 +66,10 @@ createRoot(document.getElementById("root")!).render(
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js");
+    // updateViaCache "none": el navegador nunca reutiliza una copia vieja de
+    // sw.js, así los despliegues nuevos llegan en la siguiente visita.
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((registration) => {
+      void registration.update();
+    });
   });
 }

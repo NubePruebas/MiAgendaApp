@@ -17,6 +17,8 @@ const schema = z.object({
   APP_URL: z.string().trim().url().default("http://localhost:5173"),
   /** Nivel de logs (por defecto info en producción). */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
+  /** Carpeta donde se guardan logos y fotos subidas (por defecto `uploads`). */
+  UPLOADS_DIR: z.string().trim().min(1).optional(),
   /** Correo saliente para recuperación de contraseña (Gmail u otro SMTP). */
   SMTP_HOST: z.string().trim().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().positive().max(65535).default(465),

@@ -102,17 +102,32 @@ sudo bash deploy/ubuntu/install.sh
 
 Sin las dos variables de WhatsApp, los recordatorios quedan pendientes para envío manual desde el panel.
 
-## Cuentas de ejemplo (solo desarrollo)
+## Cuentas de ejemplo (demo)
 
 | Quién | Correo | Contraseña |
 |---|---|---|
-| Dueña del negocio demo | `mariana@miagendaapp.local` | `demo1234` |
-| Recepción | `recepcion@miagendaapp.local` | `demo1234` |
-| Profesional (Paola) | `paola@miagendaapp.local` | `demo1234` |
-| Profesional (Diego) | `diego@miagendaapp.local` | `demo1234` |
-| Super-admin | `admin@miagendaapp.local` | `admin1234` |
+| Dueña del negocio demo | `mariana@miagendaapp.local` | `DemoMiAgenda2026!` |
+| Recepción | `recepcion@miagendaapp.local` | `DemoMiAgenda2026!` |
+| Profesional (Paola) | `paola@miagendaapp.local` | `DemoMiAgenda2026!` |
+| Profesional (Diego) | `diego@miagendaapp.local` | `DemoMiAgenda2026!` |
 
 El negocio demo es **Estética Mariana** (slug `estetica-mariana`) con servicios, equipo, horarios, clientes y citas de ejemplo.
+
+La contraseña demo se puede cambiar con la variable `DEMO_PASSWORD`. El super-admin solo se crea si defines `SUPER_ADMIN_EMAIL` y `SUPER_ADMIN_PASSWORD`; no hay contraseña por defecto.
+
+Para dejar la demo como nueva después de que la usen los clientes:
+
+```bash
+npm run db:reset-demo -w @miagendaapp/api
+```
+
+Sin confirmación solo muestra lo que haría. Para ejecutarlo de verdad:
+
+```bash
+CONFIRM_RESET_DEMO=1 npm run db:reset-demo -w @miagendaapp/api
+```
+
+En Ubuntu se ejecuta sola cada domingo a las 04:00 (ver `deploy/ubuntu/README.md`).
 
 ## Autenticación
 

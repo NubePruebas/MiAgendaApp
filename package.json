@@ -19,6 +19,7 @@
     "db:deploy": "npm run db:deploy -w @miagendaapp/api",
     "db:seed": "npm run db:seed -w @miagendaapp/api",
     "db:remove-demo": "npm run db:remove-demo -w @miagendaapp/api",
+    "db:reset-demo": "npm run db:reset-demo -w @miagendaapp/api",
     "db:studio": "npm run db:studio -w @miagendaapp/api"
   },
   "devDependencies": {

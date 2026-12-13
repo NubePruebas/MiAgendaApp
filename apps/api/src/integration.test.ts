@@ -94,6 +94,17 @@ test(
         assert.deepEqual(health.data, { status: "ok", database: "up" });
       });
 
+      await t.test("rechaza JSON mal formado con 400, no con 500", async () => {
+        const response = await fetch(`${base}/api/auth/login`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{email:",
+        });
+        assert.equal(response.status, 400);
+        const data = (await response.json()) as { error?: string };
+        assert.equal(typeof data.error, "string");
+      });
+
       let cookieA = "";
       let cookieB = "";
       let slugA = "";

@@ -120,7 +120,7 @@ export function LoginPage() {
             {import.meta.env.DEV ? (
               <>
                 <p className="font-semibold text-stone-700">Cuenta de prueba</p>
-                <p className="mt-1">mariana@miagendaapp.local · demo1234</p>
+                <p className="mt-1">mariana@miagendaapp.local · DemoMiAgenda2026!</p>
               </>
             ) : (
               <p>

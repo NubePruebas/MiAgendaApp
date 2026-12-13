@@ -95,7 +95,7 @@ export function createApp() {
   app.use(express.json({ limit: "3mb" }));
   app.use(
     "/uploads",
-    express.static(path.resolve(process.cwd(), "uploads"), {
+    express.static(path.resolve(process.cwd(), env.UPLOADS_DIR ?? "uploads"), {
       maxAge: "30d",
       immutable: true,
       fallthrough: false,

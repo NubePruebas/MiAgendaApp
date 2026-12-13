@@ -171,7 +171,11 @@ export function RegisterPage() {
             </button>
 
             <p className="text-center text-xs text-stone-500">
-              Al crear tu cuenta aceptas que usemos tus datos solo para operar tu agenda.
+              Al crear tu cuenta aceptas que usemos tus datos solo para operar tu agenda. Lee el{" "}
+              <Link to="/privacidad" className="font-semibold text-brand-700 hover:underline">
+                aviso de privacidad
+              </Link>
+              .
             </p>
           </form>
 

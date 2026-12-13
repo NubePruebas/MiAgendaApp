@@ -104,6 +104,28 @@ authRouter.post("/login", async (req, res) => {
   res.json(toAuthUser(user));
 });
 
+/**
+ * Entra a la demo pública sin contraseña. Solo funciona con la cuenta dueña
+ * del negocio de ejemplo; si la demo no existe, responde 404.
+ */
+authRouter.post("/demo", async (_req, res) => {
+  if (!env.DEMO_LOGIN_ENABLED) {
+    throw new HttpError(404, "La demo no está disponible por ahora.");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: "mariana@miagendaapp.local" },
+    select: userSelect,
+  });
+
+  if (!user || !user.active || user.business?.slug !== "estetica-mariana") {
+    throw new HttpError(404, "La demo no está disponible por ahora.");
+  }
+
+  await createSession(res, user.id);
+  res.json(toAuthUser(user));
+});
+
 authRouter.post("/logout", async (req, res) => {
   await destroySession(req, res);
   res.status(204).end();

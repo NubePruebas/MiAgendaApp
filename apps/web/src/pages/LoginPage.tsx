@@ -4,12 +4,13 @@ import { errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export function LoginPage() {
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
 
   function homeFor(role: string): string {
     if (role === "SUPER_ADMIN") return "/super-admin";
@@ -32,6 +33,19 @@ export function LoginPage() {
       setError(errorMessage(caught));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDemo() {
+    setError(null);
+    setDemoSubmitting(true);
+    try {
+      const logged = await demoLogin();
+      navigate(homeFor(logged.role), { replace: true });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setDemoSubmitting(false);
     }
   }
 
@@ -117,18 +131,32 @@ export function LoginPage() {
           </p>
 
           <div className="mt-8 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-xs text-stone-600">
-            {import.meta.env.DEV ? (
-              <>
-                <p className="font-semibold text-stone-700">Cuenta de prueba</p>
-                <p className="mt-1">mariana@miagendaapp.local · DemoMiAgenda2026!</p>
-              </>
-            ) : (
-              <p>
-                ¿Necesitas ayuda para entrar? Escribe al negocio desde la página de reservas o
-                contacta a soporte.
-              </p>
-            )}
+            <p className="font-semibold text-stone-700">¿Solo quieres conocer la app?</p>
+            <p className="mt-1">
+              Entra a la demo con datos de ejemplo. Puedes probar la agenda sin afectar a nadie.
+            </p>
+            <button
+              type="button"
+              onClick={handleDemo}
+              disabled={demoSubmitting}
+              className="mt-3 w-full rounded-lg border border-brand-700 bg-white px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {demoSubmitting ? "Entrando a la demo…" : "Probar la demo"}
+            </button>
+            <p className="mt-2">
+              Si te gusta,{" "}
+              <Link to="/registro" className="font-semibold text-brand-700 hover:underline">
+                crea tu agenda gratis
+              </Link>
+              .
+            </p>
           </div>
+
+          <p className="mt-6 text-center text-xs text-stone-500">
+            <Link to="/privacidad" className="hover:underline">
+              Aviso de privacidad
+            </Link>
+          </p>
         </div>
       </section>
     </main>

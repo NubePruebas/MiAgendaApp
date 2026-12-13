@@ -81,6 +81,8 @@ LOG_LEVEL=info
 # Demo publica: se restablece sola cada domingo a las 04:00.
 # Pon false si ya no quieres demo publica.
 DEMO_RESET_ENABLED=true
+# Boton "Probar la demo" en la pantalla de acceso.
+DEMO_LOGIN_ENABLED=true
 # Contrasena de las cuentas demo (cambiala cada cierto tiempo).
 DEMO_PASSWORD=DemoMiAgenda2026!
 # Correo saliente (Gmail con contrasena de aplicacion):

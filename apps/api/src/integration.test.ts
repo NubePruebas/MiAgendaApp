@@ -28,6 +28,7 @@ test(
     const { prisma } = await import("./db");
     const { createApp } = await import("./app");
     const { cleanupExpiredData } = await import("./lib/maintenance");
+    const { createDemo } = await import("../prisma/demo");
 
     const server: Server = createApp().listen(0);
     await new Promise<void>((resolve) => server.once("listening", () => resolve()));
@@ -92,6 +93,11 @@ test(
         const health = await api("/api/health");
         assert.equal(health.status, 200);
         assert.deepEqual(health.data, { status: "ok", database: "up" });
+      });
+
+      await t.test("la demo responde 404 si no existe en la base", async () => {
+        const demo = await api("/api/auth/demo", { method: "POST" });
+        assert.equal(demo.status, 404);
       });
 
       await t.test("rechaza JSON mal formado con 400, no con 500", async () => {
@@ -311,6 +317,18 @@ test(
         assert.ok(result.sessions >= 1);
         const remaining = await prisma.session.count({ where: { id: `vencida-${user.id}` } });
         assert.equal(remaining, 0);
+      });
+
+      await t.test("el botón de demo entra a la cuenta de ejemplo", async () => {
+        await prisma.$transaction((tx) => createDemo(tx), { timeout: 120_000 });
+
+        const demo = await api("/api/auth/demo", { method: "POST" });
+        assert.equal(demo.status, 200);
+        assert.equal(
+          (demo.data as { business: { slug: string } }).business.slug,
+          "estetica-mariana",
+        );
+        assert.ok(demo.cookie);
       });
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));

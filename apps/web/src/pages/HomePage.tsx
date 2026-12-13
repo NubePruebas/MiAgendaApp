@@ -279,6 +279,9 @@ export function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-8 text-sm text-stone-500 sm:flex-row">
           <Logo />
           <p>© {new Date().getFullYear()} MiAgendaApp · Citas para negocios de belleza</p>
+          <Link to="/privacidad" className="hover:underline">
+            Aviso de privacidad
+          </Link>
         </div>
       </footer>
     </div>

@@ -78,6 +78,11 @@ DATABASE_URL="postgresql://$DB_USER:$DB_PASS@127.0.0.1:5432/$DB_NAME?schema=publ
 APP_URL=http://127.0.0.1:3001
 UPLOADS_DIR=$UPLOADS_DIR
 LOG_LEVEL=info
+# Demo publica: se restablece sola cada domingo a las 04:00.
+# Pon false si ya no quieres demo publica.
+DEMO_RESET_ENABLED=true
+# Contrasena de las cuentas demo (cambiala cada cierto tiempo).
+DEMO_PASSWORD=DemoMiAgenda2026!
 # Correo saliente (Gmail con contrasena de aplicacion):
 # SMTP_HOST=smtp.gmail.com
 # SMTP_PORT=465
@@ -118,11 +123,13 @@ install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-backup.service" /etc/systemd/sy
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-backup.timer" /etc/systemd/system/
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-monitor.service" /etc/systemd/system/
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-monitor.timer" /etc/systemd/system/
+install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-demo.service" /etc/systemd/system/
+install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-demo.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable miagenda-api.service
 # restart arranca el servicio la primera vez y recoge el codigo nuevo al actualizar.
 systemctl restart miagenda-api.service
-systemctl enable --now miagenda-backup.timer miagenda-monitor.timer
+systemctl enable --now miagenda-backup.timer miagenda-monitor.timer miagenda-demo.timer
 
 log "Esperando a que la API responda"
 ok=0
@@ -154,6 +161,8 @@ cat <<EOF
  Respaldos:      $BACKUP_DIR (diario 03:00)
  Monitoreo:      cada 5 minutos con aviso por correo
                  (configura SMTP en $ENV_FILE)
+ Demo:           se restablece cada domingo 04:00
+                 (DEMO_RESET_ENABLED=false para desactivarla)
 
  Siguiente paso recomendado:
    1. Edita $ENV_FILE y agrega SMTP y la URL publica (APP_URL).

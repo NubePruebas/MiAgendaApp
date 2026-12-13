@@ -254,6 +254,8 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 - [ ] Definir `SUPER_ADMIN_EMAIL` y `SUPER_ADMIN_PASSWORD` fuertes.
 - [ ] Programar respaldos diarios y probar una restauración.
 - [ ] Configurar `WHATSAPP_API_TOKEN` y `WHATSAPP_PHONE_NUMBER_ID` si se quieren recordatorios automáticos.
+- [ ] Decidir si la demo publica queda activa y cambiar `DEMO_PASSWORD`
+      (en Ubuntu se restablece sola cada domingo; ver `deploy/ubuntu/README.md`).
 - [ ] Revisar `docs/TUTORIAL.md` para el flujo de cada rol.
 
 ---

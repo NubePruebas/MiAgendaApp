@@ -1,0 +1,15 @@
+[Unit]
+Description=Restablecer la demo publica de MiAgendaApp
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=miagenda
+Group=miagenda
+WorkingDirectory=/opt/miagenda/app/apps/api
+EnvironmentFile=/etc/miagenda/api.env
+ExecStart=/usr/bin/npm run db:reset-demo -- --confirm
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

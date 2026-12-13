@@ -222,6 +222,34 @@ BACKUP_COPY_TO=/mnt/respaldos/miagenda
 
 ---
 
+## 6.1 Demo pública para clientes
+
+La demo sirve para que un cliente entre, vea la interfaz y después cree su propia cuenta.
+Solo tiene datos inventados y está aislada de los negocios reales.
+
+- Se restablece **sola cada domingo a las 04:00** con el timer `miagenda-demo.timer`.
+- La contraseña se define en `/etc/miagenda/api.env` con `DEMO_PASSWORD`
+  (por defecto `DemoMiAgenda2026!`). Cámbiala cada cierto tiempo.
+- Para desactivar el reinicio automático: `DEMO_RESET_ENABLED=false` y
+  `sudo systemctl disable --now miagenda-demo.timer`.
+- Para reiniciarla a mano, ejecuta el servicio una vez y revisa el resultado:
+
+```bash
+sudo systemctl start miagenda-demo.service
+sudo journalctl -u miagenda-demo -n 30 --no-pager
+```
+
+- Para quitarla definitivamente:
+
+```bash
+cd /opt/miagenda/app
+sudo -u miagenda npm run db:remove-demo -w @miagendaapp/api -- --confirm
+sudo systemctl disable --now miagenda-demo.timer
+```
+
+> Regla importante: la demo nunca debe contener datos reales de clientes. Es pública
+> y cualquiera con las credenciales demo puede modificarla hasta el siguiente reinicio.
+
 ## 7. Monitoreo
 
 Cada 5 minutos `monitor.sh` revisa:

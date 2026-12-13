@@ -29,11 +29,12 @@ Tutorial práctico de la v1, con capturas reales de cada pantalla. Está ordenad
 
 | Rol | Correo | Contraseña | Entra a |
 |---|---|---|---|
-| Dueña | `mariana@miagendaapp.local` | `demo1234` | `/admin` |
-| Recepción | `recepcion@miagendaapp.local` | `demo1234` | `/admin` |
-| Profesional (Paola) | `paola@miagendaapp.local` | `demo1234` | `/staff` |
-| Profesional (Diego) | `diego@miagendaapp.local` | `demo1234` | `/staff` |
-| Super-admin | `admin@miagendaapp.local` | `admin1234` | `/super-admin` |
+| Dueña | `mariana@miagendaapp.local` | `DemoMiAgenda2026!` | `/admin` |
+| Recepción | `recepcion@miagendaapp.local` | `DemoMiAgenda2026!` | `/admin` |
+| Profesional (Paola) | `paola@miagendaapp.local` | `DemoMiAgenda2026!` | `/staff` |
+| Profesional (Diego) | `diego@miagendaapp.local` | `DemoMiAgenda2026!` | `/staff` |
+
+La contraseña demo se define con `DEMO_PASSWORD`. El super-admin no tiene contraseña por defecto: se crea solo si configuras `SUPER_ADMIN_EMAIL` y `SUPER_ADMIN_PASSWORD`.
 
 El **cliente no tiene cuenta**: reserva como invitado y recibe un enlace privado con token.
 

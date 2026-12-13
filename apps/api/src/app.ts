@@ -116,6 +116,7 @@ export function createApp() {
   // Límites por endpoint. Van antes de los routers para frenar el abuso cuanto antes.
   app.use("/api", globalLimiter);
   app.use("/api/auth/login", loginIpLimiter, loginAccountLimiter);
+  app.use("/api/auth/demo", loginIpLimiter);
   app.use("/api/auth/register", registerLimiter);
   app.use("/api/auth/forgot-password", forgotPasswordIpLimiter, forgotPasswordAccountLimiter);
   app.use("/api/auth/reset-password", resetPasswordLimiter);

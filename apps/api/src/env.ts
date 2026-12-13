@@ -19,6 +19,11 @@ const schema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
   /** Carpeta donde se guardan logos y fotos subidas (por defecto `uploads`). */
   UPLOADS_DIR: z.string().trim().min(1).optional(),
+  /** Permite el botón "Probar la demo" del login. */
+  DEMO_LOGIN_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
   /** Correo saliente para recuperación de contraseña (Gmail u otro SMTP). */
   SMTP_HOST: z.string().trim().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().positive().max(65535).default(465),

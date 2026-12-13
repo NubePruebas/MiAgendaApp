@@ -228,6 +228,8 @@ La demo sirve para que un cliente entre, vea la interfaz y después cree su prop
 Solo tiene datos inventados y está aislada de los negocios reales.
 
 - Se restablece **sola cada domingo a las 04:00** con el timer `miagenda-demo.timer`.
+- En el login aparece el botón **“Probar la demo”**, que entra sin contraseña a la
+  cuenta de ejemplo. Para ocultarlo: `DEMO_LOGIN_ENABLED=false`.
 - La contraseña se define en `/etc/miagenda/api.env` con `DEMO_PASSWORD`
   (por defecto `DemoMiAgenda2026!`). Cámbiala cada cierto tiempo.
 - Para desactivar el reinicio automático: `DEMO_RESET_ENABLED=false` y

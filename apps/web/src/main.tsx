@@ -12,6 +12,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { PublicAppointmentPage } from "./pages/PublicAppointmentPage";
 import { PublicBookingPage } from "./pages/PublicBookingPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { SuperAdminPage } from "./superadmin/SuperAdminPage";
 import { AdminHomePage } from "./admin/AdminHomePage";
 import { AdminLayout } from "./admin/AdminLayout";
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
   { path: "/recuperar", element: <ForgotPasswordPage /> },
   { path: "/restablecer", element: <ResetPasswordPage /> },
   { path: "/registro", element: <RegisterPage /> },
+  { path: "/privacidad", element: <PrivacyPage /> },
   { path: "/b/:slug", element: <PublicBookingPage /> },
   { path: "/cita/:token", element: <PublicAppointmentPage /> },
   { path: "/super-admin", element: <SuperAdminPage /> },

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-const CONTACT_EMAIL = "dpasivo956@gmail.com";
+const CONTACT_EMAIL = "soporte.web.jvela@gmail.com";
 
 export function PrivacyPage() {
   return (

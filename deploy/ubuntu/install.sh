@@ -89,9 +89,9 @@ DEMO_PASSWORD=DemoMiAgenda2026!
 # SMTP_HOST=smtp.gmail.com
 # SMTP_PORT=465
 # SMTP_SECURE=true
-# SMTP_USER=tucuenta@gmail.com
+# SMTP_USER=soporte.web.jvela@gmail.com
 # SMTP_PASS=xxxx xxxx xxxx xxxx
-# SMTP_FROM="MiAgendaApp <tucuenta@gmail.com>"
+# SMTP_FROM="MiAgendaApp <soporte.web.jvela@gmail.com>"
 EOF
   chown root:"$SERVICE_USER" "$ENV_FILE"
   chmod 640 "$ENV_FILE"

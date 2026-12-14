@@ -1,0 +1,14 @@
+[Unit]
+Description=Actualizacion automatica de MiAgendaApp
+Documentation=file:///opt/miagenda/app/deploy/ubuntu/README.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/miagenda/app/deploy/ubuntu/autoupdate.sh
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -94,9 +94,9 @@ Agrega el SMTP de Gmail (contraseña de aplicación, no la normal):
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_SECURE=true
-SMTP_USER=dpasivo956@gmail.com
+SMTP_USER=soporte.web.jvela@gmail.com
 SMTP_PASS=xxxxxxxxxxxxxxxx
-SMTP_FROM="MiAgendaApp <dpasivo956@gmail.com>"
+SMTP_FROM="MiAgendaApp <soporte.web.jvela@gmail.com>"
 ```
 
 Cuando tengas la URL definitiva (Tailscale u otra), ajusta:

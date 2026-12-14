@@ -1,0 +1,11 @@
+[Unit]
+Description=Revisa actualizaciones de MiAgendaApp cada 15 minutos
+
+[Timer]
+OnCalendar=*:0/15
+RandomizedDelaySec=90
+Persistent=true
+Unit=miagenda-autoupdate.service
+
+[Install]
+WantedBy=timers.target

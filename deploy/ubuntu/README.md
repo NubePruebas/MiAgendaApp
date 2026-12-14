@@ -312,6 +312,53 @@ Detalles:
 
 ## 9. Actualizar la app
 
+### 9.1 Actualización automática (viene activada)
+
+El instalador deja activo `miagenda-autoupdate.timer`. Cada 15 minutos:
+
+1. Revisa si la rama `production` tiene commits nuevos en GitHub.
+2. Si no hay nada nuevo, no hace nada.
+3. Si hay algo nuevo: respalda la base y las fotos, aplica la actualización y
+   ejecuta `install.sh` (dependencias, migraciones, compilación y reinicio).
+4. Si la actualización o el arranque fallan, vuelve al commit anterior y lo
+   reinstala.
+
+Solo aplica **avances limpios** de `production`. Si hay cambios locales en el
+servidor o el historial no continúa, se detiene y lo anota en el registro, sin
+tocar nada. La API queda fuera de servicio entre 30 segundos y 2 minutos
+mientras recompila.
+
+Comandos útiles:
+
+```bash
+# Ver el estado y el próximo intento
+systemctl list-timers miagenda-autoupdate.timer
+
+# Ver el registro de actualizaciones
+tail -n 50 /var/log/miagenda/autoupdate.log
+
+# Forzar una revisión ahora
+sudo systemctl start miagenda-autoupdate.service
+
+# Desactivar (hasta que la vuelvas a activar)
+sudo systemctl disable --now miagenda-autoupdate.timer
+# ...o sin apagar el timer, pon AUTO_UPDATE_ENABLED=false en /etc/miagenda/autoupdate.conf
+
+# Volver a activar
+sudo systemctl enable --now miagenda-autoupdate.timer
+```
+
+Configuración en `/etc/miagenda/autoupdate.conf`:
+
+```env
+AUTO_UPDATE_ENABLED=true
+```
+
+Recomendación: trabaja en `development`, prueba, y solo cuando esté listo sube a
+`production`. El servidor se encarga del resto.
+
+### 9.2 Actualización manual
+
 ```bash
 cd /opt/miagenda/app
 sudo -u miagenda git pull
@@ -319,9 +366,10 @@ sudo bash deploy/ubuntu/install.sh
 ```
 
 El instalador conserva `/etc/miagenda/api.env`, aplica migraciones y recompila.
-Rollback: `sudo -u miagenda git checkout <commit-anterior>` y vuelve a ejecutar el instalador.
+Rollback: `sudo -u miagenda git reset --hard <commit-anterior>` y vuelve a
+ejecutar el instalador.
 
-Antes de actualizar en producción, haz un respaldo manual (sección 6).
+Antes de actualizar a mano en producción, haz un respaldo manual (sección 6).
 
 ---
 
@@ -347,6 +395,7 @@ Antes de actualizar en producción, haz un respaldo manual (sección 6).
 - [ ] Respaldo manual ejecutado y restauración de prueba correcta.
 - [ ] Copia del respaldo fuera de la VM.
 - [ ] Monitoreo externo (UptimeRobot) en estado **Up**.
+- [ ] Actualización automática activa: `systemctl list-timers miagenda-autoupdate.timer`.
 - [ ] URL pública fija y QR impreso solo tras probarla desde datos móviles.
 - [ ] Contraseña de aplicación de Gmail regenerada y guardada en lugar seguro.
 - [ ] Instantánea de la VM tomada con todo funcionando.

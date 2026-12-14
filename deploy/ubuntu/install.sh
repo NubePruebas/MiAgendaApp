@@ -100,6 +100,21 @@ else
   log "Se conserva el entorno existente en $ENV_FILE."
 fi
 
+AUTOUPDATE_CONF="$ENV_DIR/autoupdate.conf"
+if [[ ! -f "$AUTOUPDATE_CONF" ]]; then
+  cat > "$AUTOUPDATE_CONF" <<EOF
+# Actualizacion automatica desde la rama production.
+# El timer revisa cada 15 minutos y aplica solo si hay commits nuevos;
+# antes de actualizar hace respaldo y, si algo falla, vuelve a la version anterior.
+# Pon false para desactivarla (o: sudo systemctl disable --now miagenda-autoupdate.timer).
+AUTO_UPDATE_ENABLED=true
+EOF
+  chmod 644 "$AUTOUPDATE_CONF"
+  log "Actualizacion automatica configurada en $AUTOUPDATE_CONF."
+else
+  log "Se conserva la configuracion de actualizaciones en $AUTOUPDATE_CONF."
+fi
+
 set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
@@ -127,11 +142,13 @@ install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-monitor.service" /etc/systemd/s
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-monitor.timer" /etc/systemd/system/
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-demo.service" /etc/systemd/system/
 install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-demo.timer" /etc/systemd/system/
+install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-autoupdate.service" /etc/systemd/system/
+install -m 0644 "$APP_DIR/deploy/ubuntu/miagenda-autoupdate.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable miagenda-api.service
 # restart arranca el servicio la primera vez y recoge el codigo nuevo al actualizar.
 systemctl restart miagenda-api.service
-systemctl enable --now miagenda-backup.timer miagenda-monitor.timer miagenda-demo.timer
+systemctl enable --now miagenda-backup.timer miagenda-monitor.timer miagenda-demo.timer miagenda-autoupdate.timer
 
 log "Esperando a que la API responda"
 ok=0
@@ -165,13 +182,16 @@ cat <<EOF
                  (configura SMTP en $ENV_FILE)
  Demo:           se restablece cada domingo 04:00
                  (DEMO_RESET_ENABLED=false para desactivarla)
+ Actualizaciones: se revisan cada 15 minutos desde production
+                 (AUTO_UPDATE_ENABLED=false en $AUTOUPDATE_CONF)
 
  Siguiente paso recomendado:
    1. Edita $ENV_FILE y agrega SMTP y la URL publica (APP_URL).
    2. sudo systemctl restart miagenda-api
    3. Configura Tailscale Funnel cuando quieras la URL fija.
 
- Para actualizar la app:
+ Para actualizar la app a mano:
    cd $APP_DIR && sudo -u $SERVICE_USER git pull && sudo bash deploy/ubuntu/install.sh
+ Registro de actualizaciones automaticas: $LOG_FILE
 ============================================================
 EOF

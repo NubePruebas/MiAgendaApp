@@ -217,6 +217,18 @@ En el mismo cuadro puedes cambiar la contraseña, **pausar** el acceso o **quita
 
 **Recomendación:** usa un correo por persona (no compartido) y cambia la contraseña inicial cuando la entregues. El acceso pausado es útil para vacaciones o bajas temporales: conserva el historial y deja de permitir entrada.
 
+#### Si trabajas solo (independiente)
+
+No necesitas registrar empleados. La app funciona igual con una sola persona:
+
+1. Entra a **Equipo** desde el menú.
+2. Pulsa **Registrarme a mí mismo** (o **Agregar profesional** y escribe tu nombre).
+3. Marca los servicios que realizas.
+4. Ve a **Horarios** y define tus días, horas y descansos.
+5. Listo: tu página pública ya muestra horarios y puede recibir citas.
+
+La agenda, la protección contra doble reserva, los recordatorios y las reseñas funcionan exactamente igual que en un negocio con equipo.
+
 ---
 
 ### 4.7 Horarios y ausencias

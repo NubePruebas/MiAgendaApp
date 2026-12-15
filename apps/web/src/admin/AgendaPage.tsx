@@ -289,7 +289,7 @@ export function AgendaPage() {
         </div>
       ) : agenda.staff.length === 0 ? (
         <div className="mt-4">
-          <EmptyState title="Sin profesionales" text="Agrega o activa profesionales para ver la agenda por columnas." />
+          <EmptyState title="Sin profesionales" text="Agrega o activa profesionales para ver la agenda por columnas. Si trabajas solo, regístrate a ti mismo." />
         </div>
       ) : (
         <>

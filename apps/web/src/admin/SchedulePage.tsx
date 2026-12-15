@@ -272,7 +272,7 @@ export function SchedulePage() {
       <div className="mx-auto max-w-6xl">
         <PageHeader title="Horarios" description="Define los días y horas en que trabaja cada profesional." />
         <div className="mt-8">
-          <EmptyState title="Primero agrega a tu equipo" text="Los horarios se configuran por profesional." />
+          <EmptyState title="Primero registra a quien atiende" text="Los horarios se configuran por persona. Si trabajas solo, regístrate a ti mismo en Equipo." />
           <div className="mt-4 text-center">
             <Link to="/admin/equipo" className={btnPrimary}>
               Ir a Equipo

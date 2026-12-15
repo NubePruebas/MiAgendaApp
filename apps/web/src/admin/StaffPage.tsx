@@ -38,6 +38,7 @@ export function StaffPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<StaffForm | null>(null);
+  const [selfForm, setSelfForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [accessFor, setAccessFor] = useState<AdminStaff | null>(null);
   const [accessForm, setAccessForm] = useState({ email: "", password: "", active: true });
@@ -66,12 +67,22 @@ export function StaffPage() {
   function openNew() {
     setNotice(null);
     setError(null);
+    setSelfForm(false);
     setForm({ ...emptyStaff });
+  }
+
+  /** El dueño que trabaja solo se agrega a sí mismo con un clic. */
+  function openSelf() {
+    setNotice(null);
+    setError(null);
+    setSelfForm(true);
+    setForm({ ...emptyStaff, name: user?.name ?? "" });
   }
 
   function openEdit(member: AdminStaff) {
     setNotice(null);
     setError(null);
+    setSelfForm(false);
     setForm({
       id: member.id,
       name: member.name,
@@ -105,10 +116,16 @@ export function StaffPage() {
         setForm(null);
       } else {
         const created = await api.post<AdminStaff>("/admin/staff", payload);
-        setNotice(`Profesional agregado. Ahora define el acceso al panel de ${created.name}.`);
+        setNotice(
+          selfForm
+            ? "Listo. Ahora márcalo en tus servicios y define tu horario para que puedas recibir citas."
+            : `Profesional agregado. Ahora define el acceso al panel de ${created.name}.`,
+        );
         setForm(null);
-        setAccessFor(created);
-        setAccessForm({ email: "", password: "", active: true });
+        if (!selfForm) {
+          setAccessFor(created);
+          setAccessForm({ email: "", password: "", active: true });
+        }
       }
       await reload();
     } catch (caught) {
@@ -177,7 +194,7 @@ export function StaffPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Equipo"
-        description="Registra a las personas que atienden y marca qué servicios realiza cada una."
+        description="Registra a las personas que atienden y marca qué servicios realiza cada una. Si trabajas solo, regístrate a ti mismo."
         action={
           canEdit ? (
             <button className={btnPrimary} onClick={openNew} type="button">
@@ -198,6 +215,23 @@ export function StaffPage() {
           agenda y registrar citas por teléfono.
         </div>
       )}
+      {staff.length === 0 && canEdit ? (
+        <div className="mt-4 rounded-2xl border border-brand-200 bg-white p-5">
+          <h2 className="font-semibold">¿Trabajas solo?</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            No necesitas empleados. Regístrate a ti mismo, asígnate tus servicios y define tu horario: tu
+            página pública funcionará igual y podrás recibir citas.
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-stone-600">
+            <li>Agrega tu nombre como profesional.</li>
+            <li>Marca los servicios que realizas.</li>
+            <li>Define tus días y horas en Horarios.</li>
+          </ol>
+          <button type="button" className={`${btnPrimary} mt-4`} onClick={openSelf}>
+            Registrarme a mí mismo
+          </button>
+        </div>
+      ) : null}
       {error ? (
         <div className="mt-4">
           <Banner tone="error">{error}</Banner>
@@ -212,8 +246,8 @@ export function StaffPage() {
       <div className="mt-8">
         {staff.length === 0 ? (
           <EmptyState
-            title="Tu equipo está vacío"
-            text="Agrega al primer profesional para poder asignarle servicios y horarios."
+            title="Aún no hay profesionales"
+            text="Si trabajas solo, agrega tu propio nombre. Si tienes equipo, agrega a cada persona que atiende."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -436,7 +436,7 @@ export function ServicesPage() {
             <fieldset>
               <legend className="text-sm font-medium text-stone-700">¿Quién puede realizarlo?</legend>
               {staff.length === 0 ? (
-                <p className="mt-2 text-sm text-stone-500">Primero registra a tu equipo.</p>
+                <p className="mt-2 text-sm text-stone-500">Primero registra a quien atiende (tú o tu equipo).</p>
               ) : (
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {staff.map((member) => (

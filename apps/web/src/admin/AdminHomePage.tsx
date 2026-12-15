@@ -75,7 +75,7 @@ export function AdminHomePage() {
 
   const steps = [
     { title: "Crea tus servicios", done: (counts?.services ?? 0) > 0, to: "/admin/servicios", hint: "Precio, duración y descanso." },
-    { title: "Registra a tu equipo", done: (counts?.staff ?? 0) > 0, to: "/admin/equipo", hint: "Quién atiende y qué hace. Ahí mismo les das acceso a su panel." },
+    { title: "Registra a quién atiende", done: (counts?.staff ?? 0) > 0, to: "/admin/equipo", hint: "Si trabajas solo, regístrate a ti mismo. Si tienes equipo, agrega a cada persona." },
     { title: "Define tus horarios", done: counts?.scheduleDone ?? false, to: "/admin/horarios", hint: "Días, horas y descansos." },
     { title: "Completa tu perfil", done: counts?.profileDone ?? false, to: "/admin/configuracion", hint: "Logo, color y contacto." },
   ];
@@ -214,6 +214,22 @@ export function AdminHomePage() {
               </ul>
             )}
           </section>
+
+          {counts.staff === 0 ? (
+            <section className="mt-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+              <h2 className="font-semibold text-brand-900">¿Trabajas solo?</h2>
+              <p className="mt-1 text-sm text-brand-900/80">
+                No necesitas empleados: regístrate a ti mismo como profesional, asígnate tus servicios y define tu
+                horario. Tu página pública funcionará igual.
+              </p>
+              <Link
+                to="/admin/equipo"
+                className="mt-3 inline-block rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800"
+              >
+                Registrarme como profesional
+              </Link>
+            </section>
+          ) : null}
 
           <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-6">
             <h2 className="text-lg font-semibold">Primeros pasos</h2>

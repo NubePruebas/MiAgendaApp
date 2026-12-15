@@ -20,7 +20,7 @@ Plataforma de citas online para salones de belleza, barberías, uñas, spa y neg
 
 **Fase 8 completada:** panel de plataforma para super-admin con activación, suspensión y asignación de planes.
 
-**Mejoras v1 completadas:** panel del profesional con acceso propio y alta de citas por teléfono, subida de fotos desde el dispositivo, recordatorios automáticos por WhatsApp y reprogramación desde el enlace del cliente.
+**Mejoras v1 completadas:** panel del profesional con acceso propio y alta de citas por teléfono, alta manual de citas desde la agenda para dueño y recepción, subida de fotos desde el dispositivo, recordatorios automáticos por WhatsApp y reprogramación desde el enlace del cliente.
 
 **Compartir con QR:** cada negocio genera desde Inicio el código QR de su página de reservas, con opciones de imprimir cartel, compartir la imagen y descargarla en PNG.
 
@@ -154,7 +154,7 @@ API bajo `/api/admin`, siempre acotada al negocio de la sesión:
 | Acceso del profesional | `PUT/DELETE /api/admin/staff/:id/access` |
 | Horario | `GET/PUT /api/admin/staff/:id/schedule` |
 | Ausencias | `GET/POST /api/admin/staff/:id/time-off`, `DELETE /api/admin/staff/:id/time-off/:timeOffId` |
-| Citas | `GET /api/admin/appointments/pending`, `POST /api/admin/appointments`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
+| Citas | `GET /api/admin/appointments/pending`, `GET /api/admin/appointments/availability?date=…&serviceIds=…`, `POST /api/admin/appointments`, `PATCH /api/admin/appointments/:id/status`, `PATCH /api/admin/appointments/:id/reschedule` |
 | Agenda | `GET /api/admin/agenda?date=YYYY-MM-DD&staffId=…`, `GET /api/admin/agenda/availability?date=…&appointmentId=…` |
 | Reseñas | `GET /api/admin/reviews`, `PATCH/DELETE /api/admin/reviews/:id` |
 | Fotos | `GET/POST /api/admin/photos`, `POST /api/admin/photos/upload`, `PATCH/DELETE /api/admin/photos/:id` |
@@ -296,10 +296,12 @@ La cita se guarda en UTC (`timestamptz`). La tabla `Appointment` tiene una restr
 - Entrar a `/admin`, revisar Inicio y la agenda del día.
 - Crear un profesional y darle acceso desde **Equipo → Dar acceso**.
 - Configurar horario, servicios, fotos, recordatorios y datos del negocio.
+- Registrar una cita telefónica con **+ Nueva cita** en la agenda.
 - Confirmar/completar/cancelar citas desde la agenda.
 
 **Recepción (PC y teléfono)**
 - Entrar a `/admin` y operar la agenda.
+- Registrar una cita telefónica con **+ Nueva cita** y confirmar que queda con origen Mostrador.
 - Confirmar que puede ver catálogo, equipo y configuración en solo lectura (sin botones de edición).
 - Enviar o marcar recordatorios.
 

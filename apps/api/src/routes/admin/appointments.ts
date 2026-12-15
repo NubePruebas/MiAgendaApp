@@ -1,16 +1,22 @@
 import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import type { AdminAppointmentSummary, AppointmentStatus } from "@miagendaapp/shared";
+import type { AdminAppointmentSummary, AppointmentStatus, AvailabilityResponse } from "@miagendaapp/shared";
 import { APPOINTMENT_STATUSES } from "@miagendaapp/shared";
 import { prisma } from "../../db";
 import { HttpError, parse } from "../../http";
 import { findAvailability } from "../../availability/query";
 import { createAppointment } from "../../appointments/create";
-import { localDateString } from "../../lib/timezone";
+import { localDateString, parseDateString } from "../../lib/timezone";
 import { businessIdOf, paramOf } from "./helpers";
 
 export const adminAppointmentsRouter = Router();
+
+/**
+ * Al registrar una cita a mano (teléfono o mostrador) se permite un margen
+ * para anotar a alguien que acaba de llegar o cuya cita empezó hace minutos.
+ */
+const MANUAL_BOOKING_GRACE_MINUTES = 10;
 
 adminAppointmentsRouter.get("/pending", async (_req, res) => {
   const businessId = businessIdOf(res);
@@ -51,6 +57,62 @@ const STATUS_TRANSITIONS: Record<AppointmentStatus, AppointmentStatus[]> = {
   NO_SHOW: ["CONFIRMED"],
 };
 
+const availabilityQuery = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato de fecha YYYY-MM-DD.")
+    .refine((value) => {
+      try {
+        parseDateString(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "La fecha no existe en el calendario."),
+  serviceIds: z.string().trim().min(1, "Elige al menos un servicio."),
+  staffId: z.string().trim().min(1).optional(),
+});
+
+/**
+ * Disponibilidad para dar de alta una cita a mano (teléfono o mostrador).
+ * A diferencia de la página pública, permite agendar para dentro de unos minutos.
+ */
+adminAppointmentsRouter.get("/availability", async (req, res) => {
+  const businessId = businessIdOf(res);
+  const query = parse(availabilityQuery, req.query);
+  const serviceIds = [...new Set(query.serviceIds.split(",").map((id) => id.trim()).filter(Boolean))];
+  if (serviceIds.length === 0) throw new HttpError(400, "Elige al menos un servicio.");
+  if (serviceIds.length > 5) throw new HttpError(400, "Puedes elegir hasta 5 servicios.");
+
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { timezone: true },
+  });
+  if (!business) throw new HttpError(404, "Negocio no encontrado.");
+
+  const result = await findAvailability({
+    businessId,
+    timezone: business.timezone,
+    serviceIds,
+    date: query.date,
+    leadMinutes: -MANUAL_BOOKING_GRACE_MINUTES,
+    ...(query.staffId ? { staffId: query.staffId } : {}),
+  });
+
+  const body: AvailabilityResponse = {
+    date: query.date,
+    timezone: business.timezone,
+    durationMin: result.durationMin,
+    slotStepMin: result.slotStepMin,
+    slots: result.slots.map((slot) => ({
+      startAt: slot.startAt.toISOString(),
+      endAt: slot.endAt.toISOString(),
+      staffIds: slot.staffIds,
+    })),
+  };
+  res.json(body);
+});
+
 const createSchema = z.object({
   clientName: z.string().trim().min(2, "Escribe el nombre del cliente.").max(80),
   clientPhone: z.string().trim().min(7, "Escribe un teléfono válido.").max(30),
@@ -84,7 +146,7 @@ adminAppointmentsRouter.post("/", async (req, res) => {
     startAt: input.startAt,
     status: input.status ?? "CONFIRMED",
     source: "RECEPTION",
-    leadMinutes: 0,
+    leadMinutes: -MANUAL_BOOKING_GRACE_MINUTES,
     client: {
       name: input.clientName,
       phone: input.clientPhone,

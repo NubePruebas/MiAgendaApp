@@ -273,7 +273,14 @@ Es un **simulador** de la reserva pública con los datos reales. Sirve para comp
 - Clic en una cita para ver el detalle.
 - Acciones: **confirmar**, **completar**, **cancelar**, **no asistió** y **reprogramar**.
 - La reprogramación usa las mismas reglas de disponibilidad y excluye la cita que se mueve, para que no se bloquee a sí misma.
-- Para registrar una cita que llegó por teléfono, el profesional lo hace desde su propio panel (ver sección 5), sin la anticipación mínima de 1 hora.
+- **+ Nueva cita** (arriba a la derecha) sirve para registrar una cita que llegó por teléfono, WhatsApp o en persona:
+  - Escribes nombre y teléfono del cliente (si ya existe, se reutiliza su ficha), eliges uno o varios servicios (hasta 5), quién atiende, la fecha y uno de los **horarios libres reales**.
+  - La cita queda **confirmada** y bloquea el horario. El origen se marca como **recepción**, para distinguirla de las reservas hechas en la página pública.
+  - No aplica la anticipación mínima de 1 hora: puedes registrar a alguien que acaba de llegar. Si la cita ya empezó hace pocos minutos, también puedes anotarla.
+  - Si trabajas solo, el profesional se elige automáticamente.
+  - Los servicios en gris no tienen un profesional activo que los realice; primero asígnalos en **Equipo** o en el servicio.
+- El profesional también puede registrar citas desde su propio panel (ver sección 5).
+- Si aún no hay profesionales, el formulario te avisa que primero registres a quién atiende en **Equipo**.
 - Citas **pendientes** bloquean el horario hasta que se aprueben o rechacen.
 
 **Estados y qué significan:**
@@ -406,7 +413,7 @@ Entra en `/login` con `admin@miagendaapp.local` y cae directo en `/super-admin`.
 
 ### Ya implementadas en esta versión
 
-1. **Alta de citas por teléfono.** El profesional registra la cita desde su panel; el negocio conserva el control de catálogo y horarios.
+1. **Alta de citas por teléfono o mostrador.** Dueño, recepción o el profesional pueden registrarla; el negocio conserva el control de catálogo y horarios.
 2. **Acceso para profesionales.** Cada uno entra a `/staff`, ve solo su agenda y puede cambiar estados.
 3. **Subida de fotos de galería.** Archivo local (PNG/JPG/WebP hasta 2 MB) además de las URLs.
 4. **Recordatorios automáticos.** Se generan solos y se envían por WhatsApp Cloud API si está configurado; si no, quedan pendientes con enlace `wa.me`.
@@ -480,6 +487,7 @@ Usa este orden para probar la app completa con dueño, recepción, profesional y
 ### 3. Dueño y recepción: operar el día (10 min)
 
 - Desde `/admin/agenda`, confirma la cita creada por el cliente.
+- Usa **+ Nueva cita** para registrar una cita telefónica y comprueba que aparece confirmada y con origen Mostrador.
 - Marca una cita como **Completada** y otra como **No asistió**.
 - Entra a `/admin/recordatorios`, revisa el mensaje y usa **Marcar enviado**.
 - Entra con la cuenta de recepción y comprueba que puede operar la agenda, pero no editar configuración.

@@ -11,6 +11,7 @@ import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDuration, formatMoney, formatTimeInZone } from "../lib/format";
 import { Banner, btnDanger, btnPrimary, btnSecondary, EmptyState, inputClass, Loading, Modal } from "./ui";
+import { NewAppointmentModal } from "./NewAppointmentModal";
 
 const PX_PER_MINUTE = 1.15;
 
@@ -100,8 +101,10 @@ export function AgendaPage() {
   const [agenda, setAgenda] = useState<AdminAgenda | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<AdminAgendaAppointment | null>(null);
+  const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
@@ -189,15 +192,35 @@ export function AgendaPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Agenda</h1>
-          <p className="mt-1.5 text-stone-600">Las citas del día por profesional. Confirma, completa o mueve citas.</p>
+          <p className="mt-1.5 text-stone-600">
+            Las citas del día por profesional. Registra, confirma, completa o mueve citas.
+          </p>
         </div>
-        <Link
-          to="/admin/disponibilidad"
-          className="text-sm font-semibold text-brand-700 hover:underline"
-        >
-          Ver disponibilidad →
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              setCreating(true);
+            }}
+            className={btnPrimary}
+          >
+            + Nueva cita
+          </button>
+          <Link
+            to="/admin/disponibilidad"
+            className="text-sm font-semibold text-brand-700 hover:underline"
+          >
+            Ver disponibilidad →
+          </Link>
+        </div>
       </header>
+
+      {notice ? (
+        <div className="mt-4">
+          <Banner tone="success">{notice}</Banner>
+        </div>
+      ) : null}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-xl border border-stone-300 bg-white p-1">
@@ -429,6 +452,21 @@ export function AgendaPage() {
             />
           </div>
         </details>
+      ) : null}
+
+      {creating ? (
+        <NewAppointmentModal
+          defaultDate={date}
+          timezone={agenda?.timezone ?? timezone}
+          onClose={() => setCreating(false)}
+          onDone={(createdDate) => {
+            setCreating(false);
+            setStaffFilter("");
+            setDate(createdDate);
+            setNotice("Cita registrada.");
+            reload();
+          }}
+        />
       ) : null}
 
       {selected ? (

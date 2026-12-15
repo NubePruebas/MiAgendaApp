@@ -261,6 +261,78 @@ test(
         assert.equal(unknown.status, 404);
       });
 
+      await t.test("el panel registra una cita que llegó por teléfono", async () => {
+        const business = await prisma.business.findUniqueOrThrow({ where: { slug: slugA } });
+
+        const staff = await prisma.staff.create({
+          data: { businessId: business.id, name: "Mostrador Profesional" },
+          select: { id: true },
+        });
+        await prisma.staffService.create({ data: { staffId: staff.id, serviceId } });
+
+        const day = localDay(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), timezone);
+        await prisma.businessHour.create({
+          data: { businessId: business.id, weekday: day.weekday, openMinute: 9 * 60, closeMinute: 18 * 60 },
+        });
+        await prisma.scheduleRule.create({
+          data: {
+            businessId: business.id,
+            staffId: staff.id,
+            weekday: day.weekday,
+            startMinute: 9 * 60,
+            endMinute: 18 * 60,
+          },
+        });
+
+        const availability = await api(
+          `/api/admin/appointments/availability?serviceIds=${serviceId}&date=${day.date}`,
+          { cookie: cookieA },
+        );
+        assert.equal(availability.status, 200);
+        const slots = (availability.data as { slots: { startAt: string }[] }).slots;
+        assert.ok(slots.length > 0, "El panel debe ver horarios libres");
+
+        const emptyServices = await api(
+          `/api/admin/appointments/availability?serviceIds=&date=${day.date}`,
+          { cookie: cookieA },
+        );
+        assert.equal(emptyServices.status, 400);
+
+        const tooManyServices = await api(
+          `/api/admin/appointments/availability?serviceIds=a,b,c,d,e,f&date=${day.date}`,
+          { cookie: cookieA },
+        );
+        assert.equal(tooManyServices.status, 400);
+
+        const created = await api("/api/admin/appointments", {
+          method: "POST",
+          cookie: cookieA,
+          body: {
+            clientName: "Cliente Mostrador",
+            clientPhone: "55 9876 5432",
+            serviceIds: [serviceId],
+            staffId: staff.id,
+            startAt: slots[0]!.startAt,
+          },
+        });
+        assert.equal(created.status, 201);
+        assert.equal((created.data as { status: string }).status, "CONFIRMED");
+
+        const agenda = await api(`/api/admin/agenda?date=${day.date}`, { cookie: cookieA });
+        assert.equal(agenda.status, 200);
+        const appointments = (agenda.data as { appointments: { source: string; client: { name: string } }[] })
+          .appointments;
+        const found = appointments.find((appointment) => appointment.client.name === "Cliente Mostrador");
+        assert.ok(found, "La cita debe aparecer en la agenda del panel");
+        assert.equal(found!.source, "RECEPTION");
+
+        const foreignAvailability = await api(
+          `/api/admin/appointments/availability?serviceIds=${serviceId}&date=${day.date}`,
+          { cookie: cookieB },
+        );
+        assert.equal(foreignAvailability.status, 400, "Otro negocio no puede usar este servicio");
+      });
+
       await t.test("restablecer contraseña invalida sesiones y tokens", async () => {
         const user = await prisma.user.findUniqueOrThrow({
           where: { email: emailA },
